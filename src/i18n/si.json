@@ -1,0 +1,21 @@
+{
+  "recipient.title": "ලැබෙන ආහාර",
+  "recipient.none": "දැනට ආහාර ලබා දී නැත. කිසිවක් එවීමට පෙර අපි ඔබට දන්වන්නෙමු.",
+  "recipient.mealsAvailable": "නැවුම් ආහාර වේල් {n} ක් ඇත",
+  "recipient.from": "{donor} වෙතින්",
+  "recipient.arrival": "පැමිණීමේ වේලාව: {time} පමණ",
+  "recipient.accept": "නිවැසියන් සඳහා පිළිගන්න",
+  "recipient.decline": "අද නොවේ, ස්තූතියි",
+  "recipient.accepted": "තහවුරුයි. ස්වේච්ඡා සේවකයෙකු පත් කරමින් සිටී.",
+  "recipient.onTheWay": "පැමිණෙමින් පවතී",
+  "recipient.delivered": "ලැබුණා. මෙම ආහාරය ඔබේ නිවැසියන් සමඟ බෙදා ගැනීමට ස්තූතියි.",
+  "recipient.dietary": "ආහාර විස්තර",
+  "recipient.safeUntil": "{time} දක්වා පිළිගැන්වීමට ආරක්ෂිතයි",
+  "tag.vegetarian": "නිර්මාංශ",
+  "tag.halal": "හලාල්",
+  "tag.lowSpice": "අඩු සැර",
+  "tag.containsDairy": "කිරි අඩංගුයි",
+  "tag.diabeticFriendly": "දියවැඩියාවට සුදුසු",
+  "tag.containsNuts": "ඇට වර්ග අඩංගුයි",
+  "recipient.cancelled": "සමාවන්න, නියමිත වේලාවට ස්වේච්ඡා සේවකයෙකු නොලැබුණි. අද රාත්‍රී කිසිවක් එවනු නොලැබේ."
+}

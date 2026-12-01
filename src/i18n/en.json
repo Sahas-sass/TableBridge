@@ -1,0 +1,21 @@
+{
+  "recipient.title": "Incoming meals",
+  "recipient.none": "No meals offered right now. We will notify you before anything is sent.",
+  "recipient.mealsAvailable": "{n} fresh meals available",
+  "recipient.from": "From {donor}",
+  "recipient.arrival": "Arrival window: around {time}",
+  "recipient.accept": "Accept for residents",
+  "recipient.decline": "Not tonight, thank you",
+  "recipient.accepted": "Confirmed. A volunteer is being assigned.",
+  "recipient.onTheWay": "On the way",
+  "recipient.delivered": "Delivered. Thank you for sharing this meal with your residents.",
+  "recipient.dietary": "Dietary details",
+  "recipient.safeUntil": "Safe to serve until {time}",
+  "tag.vegetarian": "Vegetarian",
+  "tag.halal": "Halal",
+  "tag.lowSpice": "Low spice",
+  "tag.containsDairy": "Contains dairy",
+  "tag.diabeticFriendly": "Diabetic-friendly",
+  "tag.containsNuts": "Contains nuts",
+  "recipient.cancelled": "Sorry, no volunteer was available in time. Nothing will be sent tonight."
+}

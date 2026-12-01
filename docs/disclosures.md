@@ -1,0 +1,39 @@
+# Disclosures (draft for report section 06)
+
+## Libraries & frameworks
+
+| Name | Use | License |
+|---|---|---|
+| Expo / Expo Router | App framework, routing, web export | MIT |
+| React, React Native, React Native Web | UI | MIT |
+| zustand | State management | MIT |
+| react-native-qrcode-svg, react-native-svg | QR rendering | MIT |
+| @react-native-async-storage/async-storage | Local persistence | MIT |
+| tsx | Running unit tests | MIT |
+
+## Data
+
+All people, hotels, shelters, coordinates and numbers in the prototype are **synthetic**. No real personal data.
+
+## Assumptions to replace or cite before submission
+
+- Vehicle capacities (`src/core/matching/rules.ts`)
+- Night ETA speed of 25 km/h (`src/core/geo.ts`)
+- Food-safety thresholds: 4 h window, 60°C / 5°C (`src/core/safety/foodSafety.ts`)
+- CO₂e per kg food of 2.5 (`src/core/gamification/impact.ts`)
+- Surplus rates per event type (`src/core/prediction/surplusForecast.ts`)
+
+## AI tools used
+
+- Claude (Anthropic) via Claude Code: code scaffolding, first-draft Sinhala/Tamil strings (pending native review).
+- _Add any others the team used._
+
+## Team roles
+
+| Member | Role |
+|---|---|
+| | |
+
+## Privacy note
+
+The prototype stores data only in the viewer's browser (localStorage). There is no server, no analytics and no login.

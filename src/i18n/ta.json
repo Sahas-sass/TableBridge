@@ -1,0 +1,21 @@
+{
+  "recipient.title": "வரவிருக்கும் உணவுகள்",
+  "recipient.none": "தற்போது உணவு எதுவும் வழங்கப்படவில்லை. எதையும் அனுப்பும் முன் உங்களுக்குத் தெரிவிப்போம்.",
+  "recipient.mealsAvailable": "{n} புதிய உணவுகள் உள்ளன",
+  "recipient.from": "{donor} இலிருந்து",
+  "recipient.arrival": "வருகை நேரம்: சுமார் {time}",
+  "recipient.accept": "குடியிருப்பாளர்களுக்காக ஏற்கவும்",
+  "recipient.decline": "இன்று வேண்டாம், நன்றி",
+  "recipient.accepted": "உறுதிசெய்யப்பட்டது. ஒரு தன்னார்வலர் நியமிக்கப்படுகிறார்.",
+  "recipient.onTheWay": "வந்துகொண்டிருக்கிறது",
+  "recipient.delivered": "வழங்கப்பட்டது. இந்த உணவை உங்கள் குடியிருப்பாளர்களுடன் பகிர்ந்தமைக்கு நன்றி.",
+  "recipient.dietary": "உணவு விவரங்கள்",
+  "recipient.safeUntil": "{time} வரை பரிமாற பாதுகாப்பானது",
+  "tag.vegetarian": "சைவம்",
+  "tag.halal": "ஹலால்",
+  "tag.lowSpice": "குறைந்த காரம்",
+  "tag.containsDairy": "பால் உள்ளது",
+  "tag.diabeticFriendly": "நீரிழிவுக்கு ஏற்றது",
+  "tag.containsNuts": "கொட்டைகள் உள்ளன",
+  "recipient.cancelled": "மன்னிக்கவும், சரியான நேரத்தில் தன்னார்வலர் கிடைக்கவில்லை. இன்று இரவு எதுவும் அனுப்பப்படாது."
+}

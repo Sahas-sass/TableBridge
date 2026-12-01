@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "TableBridge",
+    "slug": "tablebridge",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0B0F0C",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "org.nexio.tablebridge"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "bundler": "metro",
+      "name": "TableBridge",
+      "themeColor": "#0B0F0C",
+      "backgroundColor": "#0B0F0C"
+    },
+    "plugins": [
+      "expo-router"
+    ],
+    "scheme": "tablebridge",
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
