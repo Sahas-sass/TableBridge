@@ -7,7 +7,7 @@ import { MatchReasons } from '@/components/MatchCard';
 import { QRHandover } from '@/components/QRHandover';
 import { StatusSteps } from '@/components/StatusTimeline';
 import { Body, Button, Card, Gap, Label, Screen, Title } from '@/components/ui';
-import { checkFoodSafety, distanceKm, etaMinutes, missionTeam, missionXp, rankVolunteers, scoreVolunteer, teamCanCarry } from '@/core';
+import { checkFoodSafety, checkHandover, distanceKm, etaMinutes, missionTeam, missionXp, rankVolunteers, scoreVolunteer, teamCanCarry } from '@/core';
 import { CURRENT_VOLUNTEER_ID, DONORS } from '@/data/seed';
 import { useAppStore, useRoleView } from '@/store/useAppStore';
 
@@ -26,13 +26,16 @@ export default function Mission() {
   const safety = checkFoodSafety(listing);
   const squadmate = volunteers.find((v) => v.squadId === me.squadId && v.id !== me.id && v.available);
   const inSquad = listing.squadMemberIds.length > 0;
+  const squadNames = volunteers.filter((v) => listing.squadMemberIds.includes(v.id)).map((v) => v.name).join(', ');
   const rider = volunteers.find((v) => v.id === listing.volunteerId) ?? me;
   const minutesLeft = Math.max(0, safety.minutesRemaining);
   // Capacity is checked for everyone riding, so a too-heavy load can never be accepted.
   const canCarry = teamCanCarry(missionTeam(volunteers, listing, me.id), listing);
   const squadWouldFit = !!squadmate && teamCanCarry([me, squadmate], listing);
   const bigger = rankVolunteers(volunteers, listing, donor).find((m) => m.fitsVehicle && m.volunteer.id !== me.id);
-  const xpPreview = missionXp({ pickupVerified: true, dropoffVerified: true, squad: inSquad, safetyCheckIns: 1 });
+  const xpPreview = missionXp({ pickupVerified: true, dropoffVerified: true, squad: inSquad, safetyCheckIns: listing.checkedInAt ? 1 : 0 });
+  const lateIssues =
+    listing.status === 'collected' ? checkHandover(listing, { tempC: listing.holdingTempC, sealed: listing.sealed }, new Date()) : [];
   const legKm = recipient ? distanceKm(donor.location, recipient.location) : 0;
 
   return (
@@ -118,10 +121,9 @@ export default function Mission() {
       {listing.status === 'matched' ? (
         <Card tone="accent">
           <Label>Step 1: collect at the hotel</Label>
-          <Body>Ask the banquet manager to show the TableBridge QR.</Body>
-          <QRHandover listing={listing} stage="pickup" />
+          <Body>Check the trays, then scan the QR code on the banquet manager’s phone.</Body>
+          <Gap />
           <HandoverCheck
-            key="pickup"
             listing={listing}
             travelMin={etaMinutes(legKm)}
             confirmLabel="Scan hotel QR (simulated)"
@@ -130,18 +132,34 @@ export default function Mission() {
         </Card>
       ) : null}
 
-      {listing.status === 'collected' ? (
+      {lateIssues.length ? (
+        <Card tone="danger">
+          <Label>Stop: do not deliver this food</Label>
+          {lateIssues.map((i) => <Body key={i}>✕ {i}</Body>)}
+          <Gap h={8} />
+          <Button title="Stop and tell everyone" variant="danger" onPress={() => act('volunteer', { type: 'stopLate', id: listing.id })} />
+        </Card>
+      ) : listing.status === 'collected' ? (
         <Card tone="accent">
           <Label>Step 2: deliver</Label>
-          <Body>Ride safely. No points for speed. Mid-route safety check-in is shared with your squad.</Body>
-          <Gap h={8} />
+          <Body>Ride safely. There are no points for speed.</Body>
+          <Gap />
+          {listing.checkedInAt ? (
+            <Body style={{ fontWeight: '700' }}>Checked in. {squadNames ? `The hotel and ${squadNames} can see you are OK.` : 'The hotel can see you are OK.'}</Body>
+          ) : (
+            <Button
+              title="I’ve stopped and I’m OK (+5 points)"
+              variant="secondary"
+              accessibilityHint="Only check in when you are not riding"
+              onPress={() => act('volunteer', { type: 'checkIn', id: listing.id })}
+            />
+          )}
           <QRHandover listing={listing} stage="dropoff" />
-          <HandoverCheck
-            key="dropoff"
-            listing={listing}
-            confirmLabel="Recipient scanned: complete (simulated)"
-            onConfirm={(reading) => act('volunteer', { type: 'dropoff', id: listing.id, reading })}
-          />
+          <Body style={{ textAlign: 'center' }}>
+            {isPending(listing.id)
+              ? 'Reconnect so the home can confirm the delivery.'
+              : `Waiting for ${recipient?.name ?? 'the home'} to check the food and scan.`}
+          </Body>
         </Card>
       ) : null}
 

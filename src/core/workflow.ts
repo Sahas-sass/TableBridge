@@ -3,7 +3,6 @@
 // not in the screens. An action that is not allowed returns the SAME world object.
 // Because actions are plain data, they can be stored while offline and replayed later.
 
-import { BADGES } from './gamification/badges';
 import { HOURS_PER_MISSION, missionXp } from './gamification/points';
 import { distanceKm, etaMinutes } from './geo';
 import { rankRecipients } from './matching/scoreRecipient';
@@ -30,7 +29,13 @@ export type ActionBody =
   | { type: 'escalate'; id: string }
   | { type: 'closeUnmatched'; id: string }
   | { type: 'pickup'; id: string; reading?: HandoverReading }
-  | { type: 'dropoff'; id: string; reading?: HandoverReading }
+  | { type: 'checkIn'; id: string }
+  /** the recipient scans the volunteer's code and receives the food */
+  | { type: 'dropoff'; id: string }
+  /** the volunteer stops because the food expired on the way */
+  | { type: 'stopLate'; id: string }
+  /** the recipient finds a problem at the door */
+  | { type: 'refuse'; id: string }
   /** demo control: pretend time has passed */
   | { type: 'skipTime'; id: string; hours: number };
 
@@ -158,14 +163,28 @@ export function applyAction(world: World, action: Action): World {
       );
     }
 
+    case 'checkIn':
+      if (l.status !== 'collected' || l.checkedInAt) return world;
+      return patch({ checkedInAt: at }, 'Volunteer stopped safely and checked in');
+
+    case 'stopLate':
+      if (l.status !== 'collected' || !lateIssues.length) return world;
+      return stop(lateIssues, 'on the way');
+
+    case 'refuse':
+      if (l.status !== 'collected') return world;
+      return patch(
+        { status: 'expired', safetyIssues: ['The recipient found a problem with the food on arrival.'] },
+        'Refused by recipient at the door',
+      );
+
     case 'dropoff': {
       if (l.status !== 'collected' || !l.volunteerId) return world;
-      const issues = checkHandover(l, action.reading ?? current, now);
-      if (issues.length) return stop(issues, 'at delivery');
+      if (lateIssues.length) return stop(lateIssues, 'at delivery');
       const team = missionTeam(world.volunteers, l, l.volunteerId).map((v) => v.id);
       const squad = team.length > 1;
-      const xp = missionXp({ pickupVerified: true, dropoffVerified: true, squad, safetyCheckIns: 1 });
-      const earned = ['firstRescue', ...(squad && now.getHours() >= 21 ? ['nightOwl'] : [])];
+      const xp = missionXp({ pickupVerified: true, dropoffVerified: true, squad, safetyCheckIns: l.checkedInAt ? 1 : 0 });
+      const night = squad && DEMO_ARRIVAL_HOUR >= 21;
       const next = patch({ status: 'delivered', deliveredAt: at }, `Delivered & dual-scan verified (+${xp} points)`);
       return {
         ...next,
@@ -175,7 +194,11 @@ export function applyAction(world: World, action: Action): World {
                 ...v,
                 xp: v.xp + xp,
                 verifiedHours: v.verifiedHours + HOURS_PER_MISSION,
-                badges: BADGES.map((b) => b.id).filter((b) => v.badges.includes(b) || earned.includes(b)),
+                record: {
+                  missions: v.record.missions + 1,
+                  squadNights: v.record.squadNights + (night ? 1 : 0),
+                  invited: v.record.invited + (squad && v.id === l.volunteerId ? 1 : 0),
+                },
               }
             : v,
         ),

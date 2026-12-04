@@ -24,6 +24,15 @@ export interface Donor {
   area: string;
 }
 
+export interface VolunteerRecord {
+  /** missions with both scans */
+  missions: number;
+  /** squad missions after 9 PM */
+  squadNights: number;
+  /** completed missions where this volunteer invited a squad member */
+  invited: number;
+}
+
 export interface Volunteer {
   id: string;
   name: string; // fictional
@@ -35,7 +44,8 @@ export interface Volunteer {
   squadId?: string;
   xp: number;
   verifiedHours: number;
-  badges: string[];
+  /** verified history; badges are worked out from this */
+  record: VolunteerRecord;
 }
 
 export interface Recipient {
@@ -93,6 +103,8 @@ export interface Listing extends ListingInput {
   safetyIssues: string[];
   collectedAt?: string;
   deliveredAt?: string;
+  /** volunteer's safety check-in between hotel and recipient */
+  checkedInAt?: string;
   timeline: { at: string; label: string }[];
 }
 

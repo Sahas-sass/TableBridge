@@ -22,5 +22,13 @@
   "recipient.unsafe": "සමාවන්න, මෙම ආහාරය තවදුරටත් ආරක්ෂිත නැත. කරුණාකර එය පිළිගන්වන්න එපා.",
   "nav.meals": "ආහාර",
   "nav.account": "ගිණුම",
-  "account.logout": "ඉවත් වන්න"
+  "account.logout": "ඉවත් වන්න",
+  "recipient.doNotServe": "මෙම ආහාරය පිළිගන්වන්න එපා",
+  "recipient.askHot": "ලැබුණු විට: තැටි මුද්‍රා තබා උණුසුම්ව තිබේද?",
+  "recipient.askCold": "ලැබුණු විට: තැටි මුද්‍රා තබා සිසිල්ව තිබේද?",
+  "recipient.receive": "ඔව්, ස්කෑන් කර භාරගන්න",
+  "recipient.problem": "ගැටලුවක් ඇත",
+  "diet.noNuts": "ඇට වර්ග නැත",
+  "diet.noDairy": "කිරි නැත",
+  "diet.notStated": "සඳහන් කර නැත"
 }

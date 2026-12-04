@@ -13,7 +13,7 @@ export function nextStep(latest: Listing | undefined): { role: Role; text: strin
     case 'matched':
       return { role: 'volunteer', text: 'Volunteer checks the trays and scans the hotel QR' };
     case 'collected':
-      return { role: 'volunteer', text: 'Volunteer delivers and the recipient scans' };
+      return { role: 'recipient', text: 'Volunteer checks in, then the recipient checks the food and scans' };
     case 'delivered':
       return { role: 'volunteer', text: 'Delivered. Open Impact on the volunteer phone' };
     case 'blocked':

@@ -22,5 +22,13 @@
   "recipient.unsafe": "மன்னிக்கவும், இந்த உணவு இனி பாதுகாப்பானது அல்ல. தயவுசெய்து இதைப் பரிமாற வேண்டாம்.",
   "nav.meals": "உணவு",
   "nav.account": "கணக்கு",
-  "account.logout": "வெளியேறு"
+  "account.logout": "வெளியேறு",
+  "recipient.doNotServe": "இந்த உணவைப் பரிமாற வேண்டாம்",
+  "recipient.askHot": "வந்ததும்: தட்டுகள் மூடப்பட்டு சூடாக உள்ளனவா?",
+  "recipient.askCold": "வந்ததும்: தட்டுகள் மூடப்பட்டு குளிர்ச்சியாக உள்ளனவா?",
+  "recipient.receive": "ஆம், ஸ்கேன் செய்து பெறவும்",
+  "recipient.problem": "ஏதோ சரியில்லை",
+  "diet.noNuts": "கொட்டைகள் இல்லை",
+  "diet.noDairy": "பால் இல்லை",
+  "diet.notStated": "குறிப்பிடப்படவில்லை"
 }

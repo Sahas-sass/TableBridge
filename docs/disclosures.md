@@ -24,6 +24,7 @@ All people, hotels, shelters, coordinates and numbers in the prototype are **syn
 - Night ETA speed of 25 km/h (`src/core/geo.ts`)
 - Food-safety thresholds: 4 h window, 60°C / 5°C (`src/core/safety/foodSafety.ts`)
 - CO₂e per kg food of 2.5 (`src/core/gamification/impact.ts`)
+- Demo time is fixed at 10 PM, so squad missions count as night missions (`src/core/workflow.ts`)
 - Surplus rates per event type (`src/core/prediction/surplusForecast.ts`)
 
 ## AI tools used

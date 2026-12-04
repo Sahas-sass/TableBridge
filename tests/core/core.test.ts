@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { checkFoodSafety } from '../../src/core/safety/foodSafety';
 import { fitsVehicle, rankVolunteers } from '../../src/core/matching/scoreVolunteer';
 import { scoreRecipient } from '../../src/core/matching/scoreRecipient';
+import { BADGES, hasBadge } from '../../src/core/gamification/badges';
 import { missionXp } from '../../src/core/gamification/points';
 import type { Donor, Listing, Recipient, Volunteer } from '../../src/core/types';
 import { applyAction, type Action, type ActionBody, type World } from '../../src/core/workflow';
@@ -22,7 +23,7 @@ const listing = (over: Partial<Listing> = {}): Listing => ({
 
 const vol = (over: Partial<Volunteer>): Volunteer => ({
   id: 'v', name: 'V', vehicle: 'motorbike', location: { lat: 6.83, lng: 79.87 }, reliability: 0.9,
-  available: true, xp: 0, verifiedHours: 0, badges: [], ...over,
+  available: true, xp: 0, verifiedHours: 0, record: { missions: 0, squadNights: 1, invited: 0 }, ...over,
 });
 
 test('safe listing passes', () => {
@@ -123,4 +124,33 @@ test('replaying an action twice changes nothing the second time', () => {
   const once = run(world({ status: 'collected', volunteerId: 'a' }), { type: 'dropoff', id: 'L1' });
   assert.equal(once.listings[0].status, 'delivered');
   assert.equal(run(once, { type: 'dropoff', id: 'L1' }), once);
+});
+
+test('a squad mission pays out the badges it promises', () => {
+  const w = run(world({ status: 'collected', volunteerId: 'a', squadMemberIds: ['b'] }), { type: 'dropoff', id: 'L1' });
+  const badges = (i: number) => BADGES.filter((b) => hasBadge(b, w.volunteers[i].record)).map((b) => b.id);
+  assert.deepEqual(badges(0), ['firstRescue', 'nightOwl', 'squadLeader']);
+  assert.deepEqual(badges(1), ['firstRescue', 'nightOwl']); // invited, so not the leader
+  assert.deepEqual(badges(2), []);
+});
+
+test('check-in points need a real check-in, counted once', () => {
+  const start = world({ status: 'collected', volunteerId: 'c' });
+  const drop: ActionBody = { type: 'dropoff', id: 'L1' };
+  const check: ActionBody = { type: 'checkIn', id: 'L1' };
+  assert.equal(run(start, drop).volunteers[2].xp, 50);
+  assert.equal(run(start, check, check, drop).volunteers[2].xp, 55);
+});
+
+test('recipient can refuse food at the door and nobody earns points', () => {
+  const w = run(world({ status: 'collected', volunteerId: 'a' }), { type: 'refuse', id: 'L1' }, { type: 'dropoff', id: 'L1' });
+  assert.equal(w.listings[0].status, 'expired');
+  assert.equal(w.volunteers[0].xp, 0);
+});
+
+test('volunteer can stop expired food on the way, but not safe food', () => {
+  const start = world({ status: 'collected', volunteerId: 'a' });
+  const stop: ActionBody = { type: 'stopLate', id: 'L1' };
+  assert.equal(run(start, stop).listings[0].status, 'collected');
+  assert.equal(run(start, { type: 'skipTime', id: 'L1', hours: 4 }, stop).listings[0].status, 'expired');
 });

@@ -22,5 +22,13 @@
   "recipient.unsafe": "Sorry, this food is no longer safe. Please do not serve it.",
   "nav.meals": "Meals",
   "nav.account": "Account",
-  "account.logout": "Log out"
+  "account.logout": "Log out",
+  "recipient.doNotServe": "Do not serve this food",
+  "recipient.askHot": "When it arrives: are the trays sealed and hot?",
+  "recipient.askCold": "When it arrives: are the trays sealed and cold?",
+  "recipient.receive": "Yes, scan and receive",
+  "recipient.problem": "Something is wrong",
+  "diet.noNuts": "No nuts",
+  "diet.noDairy": "No dairy",
+  "diet.notStated": "not stated"
 }

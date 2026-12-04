@@ -1,36 +1,35 @@
 import { useState } from 'react';
 
-import { Body, Button, Chip, Counter, Gap, Label, Row } from '@/components/ui';
+import { Body, Button, Gap, NumberField, YesNo } from '@/components/ui';
 import { checkHandover, type HandoverReading, type Listing } from '@/core';
 import { colors } from '@/theme';
 
-/** Quick tray check before a scan. If the food is unsafe, the only way forward is to stop. */
-export function HandoverCheck({ listing, travelMin = 0, confirmLabel, onConfirm }: {
+/** Tray check before the pickup scan. Starts blank; if the food is unsafe, the only way forward is to stop. */
+export function HandoverCheck({ listing, travelMin, confirmLabel, onConfirm }: {
   listing: Listing;
-  travelMin?: number;
+  travelMin: number;
   confirmLabel: string;
   onConfirm: (reading: HandoverReading) => void;
 }) {
-  const [tempC, setTemp] = useState(listing.holdingTempC);
-  const [sealed, setSealed] = useState(listing.sealed);
-  const issues = checkHandover(listing, { tempC, sealed }, new Date(), travelMin);
+  const [tempC, setTemp] = useState<number>();
+  const [sealed, setSealed] = useState<boolean>();
+  const reading = tempC !== undefined && sealed !== undefined ? { tempC, sealed } : undefined;
+  const issues = reading ? checkHandover(listing, reading, new Date(), travelMin) : [];
 
   return (
     <>
-      <Label>Check the trays (fixed rules, not AI)</Label>
-      <Counter label="Temperature" value={tempC} onChange={setTemp} step={5} unit="°C" />
-      <Row>
-        <Chip label="Trays still sealed" active={sealed} onPress={() => setSealed(!sealed)} />
-      </Row>
+      <NumberField label="Food temperature" unit="°C" value={tempC} onChange={setTemp} />
+      <YesNo label="Trays sealed?" value={sealed} onChange={setSealed} />
       <Gap h={8} />
       {issues.map((i) => (
         <Body key={i} style={{ color: colors.danger }}>✕ {i}</Body>
       ))}
       <Gap h={8} />
       <Button
-        title={issues.length ? 'Stop: do not hand over this food' : confirmLabel}
+        title={!reading ? 'Check the trays first' : issues.length ? 'Stop: do not take this food' : confirmLabel}
         variant={issues.length ? 'danger' : 'primary'}
-        onPress={() => onConfirm({ tempC, sealed })}
+        disabled={!reading}
+        onPress={() => reading && onConfirm(reading)}
       />
     </>
   );

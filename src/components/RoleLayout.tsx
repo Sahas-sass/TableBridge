@@ -27,8 +27,8 @@ export function RoleLayout({ items }: { items: NavItem[] }) {
         <Stack
           screenOptions={({ route }) => ({
             ...stackOptions,
-            // Only detail screens like mission/[id] need a way back; the rest are in the nav bar.
-            ...(route.name.includes('[') ? null : { headerBackVisible: false, headerLeft: () => null }),
+            // Screens in the nav bar need no back arrow; detail screens do.
+            ...(route.name !== 'index' && !items.some((i) => i.href.endsWith(`/${route.name}`)) ? null : { headerBackVisible: false, headerLeft: () => null }),
           })}
         />
       </View>

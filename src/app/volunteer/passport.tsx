@@ -1,11 +1,11 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { Stats } from '@/components/DonationCard';
 import { Hero } from '@/components/Hero';
 import { Icon } from '@/components/icons';
 import { Body, Button, Card, Label, Screen } from '@/components/ui';
-import { BADGES, IMPACT_FACTORS, co2Avoided } from '@/core';
+import { BADGES, IMPACT_FACTORS, co2Avoided, hasBadge } from '@/core';
 import { CURRENT_VOLUNTEER_ID } from '@/data/seed';
 import { useRoleView } from '@/store/useAppStore';
 import { colors, radius, space } from '@/theme';
@@ -39,22 +39,29 @@ export default function Passport() {
       <Card>
         <Label>Badges</Label>
         {BADGES.map((b) => {
-          const has = me.badges.includes(b.id);
+          const has = hasBadge(b, me.record);
+          const progress = `${Math.min(b.count(me.record), b.goal)} of ${b.goal}`;
           return (
-            <View key={b.id} style={s.badge} accessible accessibilityLabel={`${b.name}, ${has ? 'earned' : 'not earned yet'}. ${b.description}`}>
+            <View key={b.id} style={s.badge} accessible accessibilityLabel={`${b.name}, ${has ? 'earned' : progress}. ${b.description}`}>
               <View style={[s.icon, has && { backgroundColor: colors.accent }]}>
                 <Icon name={has ? 'badge' : 'lock'} color={has ? colors.lime : colors.textMuted} />
               </View>
               <View style={{ flex: 1 }}>
                 <Body style={{ fontWeight: '700' }}>{b.name}</Body>
-                <Body muted>{b.description}</Body>
+                <Body muted>{b.description} {b.behaviour}</Body>
               </View>
+              {has ? null : <Body muted>{progress}</Body>}
             </View>
           );
         })}
       </Card>
 
-      <Button title="Download volunteer certificate (demo)" variant="secondary" onPress={() => {}} disabled={me.verifiedHours === 0} />
+      <Button
+        title="View volunteer certificate"
+        variant="secondary"
+        onPress={() => router.push(`/volunteer/certificate?id=${me.id}`)}
+        disabled={me.verifiedHours === 0}
+      />
     </Screen>
   );
 }

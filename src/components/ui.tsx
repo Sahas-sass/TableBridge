@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, View, type ViewStyle } from 'react-native';
 
-import { TOUCH_MIN, colors, font, radius, space } from '@/theme';
+import { TOUCH_MIN, colors, font, fontFamily, radius, space } from '@/theme';
 
 import { Text } from './Text';
 
@@ -149,6 +149,56 @@ export function Counter({ label, value, onChange, step = 1, min = 0, unit }: {
   );
 }
 
+/** A question that starts unanswered, so "yes" always means someone said yes. */
+export function YesNo({ label, value, onChange }: { label: string; value: boolean | undefined; onChange: (v: boolean) => void }) {
+  return (
+    <View style={s.counterRow} accessibilityRole="radiogroup" accessibilityLabel={label}>
+      <Text style={[s.body, { flex: 1 }]}>{label}</Text>
+      <View style={s.counterCtl}>
+        {[true, false].map((v) => (
+          <Pressable
+            key={String(v)}
+            onPress={() => onChange(v)}
+            accessibilityRole="radio"
+            accessibilityLabel={`${label} ${v ? 'Yes' : 'No'}`}
+            accessibilityState={{ checked: value === v }}
+            style={[s.answer, value === v && s.chipOn]}
+          >
+            <Text style={[s.chipText, value === v && { color: colors.onAccent }]}>{v ? 'Yes' : 'No'}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** Typed number that starts empty. */
+export function NumberField({ label, unit, value, onChange }: {
+  label: string;
+  unit: string;
+  value: number | undefined;
+  onChange: (n: number | undefined) => void;
+}) {
+  return (
+    <View style={s.counterRow}>
+      <Text style={[s.body, { flex: 1 }]}>{label}</Text>
+      <TextInput
+        style={s.input}
+        value={value === undefined ? '' : String(value)}
+        onChangeText={(t) => {
+          const digits = t.replace(/\D/g, '').slice(0, 3);
+          onChange(digits ? Number(digits) : undefined);
+        }}
+        inputMode="numeric"
+        placeholder="--"
+        placeholderTextColor={colors.textMuted}
+        accessibilityLabel={`${label} in ${unit}`}
+      />
+      <Text style={[s.body, { marginLeft: space.sm }]}>{unit}</Text>
+    </View>
+  );
+}
+
 export function Row({ children, gap = space.sm, wrap }: { children: ReactNode; gap?: number; wrap?: boolean }) {
   return <View style={{ flexDirection: 'row', gap, flexWrap: wrap ? 'wrap' : 'nowrap', alignItems: 'center' }}>{children}</View>;
 }
@@ -179,6 +229,8 @@ const s = StyleSheet.create({
   counterRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: space.xs },
   counterCtl: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   counterBtn: { width: TOUCH_MIN, height: TOUCH_MIN, borderRadius: radius.pill, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  answer: { minWidth: 60, minHeight: TOUCH_MIN, borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors.accent, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  input: { backgroundColor: colors.surface, width: 88, height: TOUCH_MIN, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.accent, textAlign: 'center', color: colors.text, fontFamily, fontSize: font.heading, fontWeight: '700' },
   counterSym: { color: colors.accent, fontSize: 24, fontWeight: '600' },
   counterVal: { color: colors.text, fontSize: font.heading, fontWeight: '700', minWidth: 72, textAlign: 'center' },
   note: { color: colors.textMuted, fontSize: font.tiny, textAlign: 'center', marginTop: space.lg },
