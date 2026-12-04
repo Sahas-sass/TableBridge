@@ -73,5 +73,5 @@ docs/           report, usability testing, demo script, disclosures
 
 ## Deploy (Vercel)
 
-Import the GitHub repo in Vercel. `vercel.json` sets the build command (`npx expo export --platform web`),
+Import the GitHub repo in Vercel. `vercel.json` sets the build command (`npm run build:web`),
 the output (`dist`) and the SPA rewrites. No environment variables are needed.
