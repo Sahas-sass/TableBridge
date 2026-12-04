@@ -9,12 +9,15 @@ TableBridge connects hotel/banquet surplus (donors) with nearby volunteers and p
 
 **Live link:** _TBD: add the Vercel URL after the first deploy_
 
-- Opens in any browser. **No login, no install.**
-- On a laptop it shows inside a phone frame with a reviewer panel. On a phone it runs full-screen.
-- Click **Start guided demo** to follow one donation: listing → recipient pre-confirm → volunteer match →
+- Opens in any browser. **No password, no install.**
+- **On a laptop you see three phones side by side.** Tap each splash screen, then log in to one as Donor, one as
+  Recipient and one as Volunteer (no password). A donation listed on one phone appears on the others straight away.
+- The bar at the top says whose turn is next: listing → recipient pre-confirm → volunteer match →
   hotel QR handover → delivery scan → Impact Passport.
-- **Exception scenarios** (unsafe food, no volunteer, poor connectivity) are on the home screen.
-- **Reset demo data** in the side panel clears everything (stored only in your browser).
+- **On a phone** it runs full-screen. Use Account → Log out to switch role.
+- **Exception scenarios** (unsafe food, no volunteer, late delivery) are in the top bar, or on the login screen on a
+  phone. Poor connectivity is in each phone's Account tab.
+- **Reset demo** in the top bar clears everything (stored only in your browser).
 
 | Role | Persona (fictional) | Route |
 |---|---|---|
@@ -57,10 +60,11 @@ src/
     recipient/  pre-confirm offers, language toggle, SMS preview
     volunteer/  mission feed, mission flow, passport, leaderboard
     exceptions/ stress-test scenarios
-  core/         pure TS: matching, food safety, gamification, forecast
+  core/         pure TS: donation workflow, matching, food safety, gamification, forecast
   data/         synthetic seed data
   store/        shared state (zustand), persisted locally
-  components/   UI kit, PhoneFrame, DemoPanel, QR, timeline
+  components/   UI kit, role navigation bars, QR, timeline
+  demo/         three-phone stage, presenter bar, exception set-ups
   theme/        design tokens
   i18n/         en / si / ta
 tests/core/     unit tests

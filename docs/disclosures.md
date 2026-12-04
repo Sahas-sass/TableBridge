@@ -9,7 +9,10 @@
 | zustand | State management | MIT |
 | react-native-qrcode-svg, react-native-svg | QR rendering | MIT |
 | @react-native-async-storage/async-storage | Local persistence | MIT |
+| Figtree (via @expo-google-fonts/figtree, expo-font) | Typeface | SIL OFL 1.1 (font), MIT (expo-font) |
 | tsx | Running unit tests | MIT |
+
+Icons and the logo mark are drawn by us in code (`src/components/icons.tsx`).
 
 ## Data
 
