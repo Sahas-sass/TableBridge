@@ -1,33 +1,46 @@
 import { Stack, router } from 'expo-router';
 
-import { Body, Button, Card, Label, Screen, Title } from '@/components/ui';
+import { DonationCard } from '@/components/DonationCard';
+import { Hero } from '@/components/Hero';
+import { STATUS_TITLE } from '@/components/StatusTimeline';
+import { Body, Button, Card, Label, Screen } from '@/components/ui';
 import { CURRENT_DONOR_ID, DONORS } from '@/data/seed';
-import { useShallow } from 'zustand/react/shallow';
-
-import { useAppStore } from '@/store/useAppStore';
+import { useRoleView } from '@/store/useAppStore';
 
 export default function DonorHome() {
   const donor = DONORS.find((d) => d.id === CURRENT_DONOR_ID)!;
-  const listings = useAppStore(useShallow((s) => s.listings.filter((l) => l.donorId === donor.id)));
+  const { listings, recipients, isPending } = useRoleView('donor');
+  const mine = listings.filter((l) => l.donorId === donor.id);
 
   return (
-    <Screen>
-      <Stack.Screen options={{ title: 'Donor' }} />
-      <Title sub={`${donor.managerName} · ${donor.name}, ${donor.area}`}>Surplus tonight?</Title>
-      <Button title="+ List surplus food" onPress={() => router.push('/donor/new-listing')} accessibilityHint="Takes under a minute" />
-
-      <Label>Your listings</Label>
-      {listings.length === 0 ? <Body muted>No listings yet.</Body> : null}
-      {listings.map((l) => (
-        <Card key={l.id}>
-          <Body style={{ fontWeight: '800' }}>
-            {l.portions} portions · {l.containers} trays · {l.weightKg} kg
-          </Body>
-          <Body muted>
-            {l.id} · {l.status}
-          </Body>
-          <Button title="Open" variant="secondary" onPress={() => router.push(`/donor/listing/${l.id}`)} />
+    <Screen
+      hero={
+        <Hero icon="account" name={donor.managerName} place={`${donor.name}, ${donor.area}`} headline="Surplus tonight?">
+          <Button title="List surplus food" variant="lime" onPress={() => router.dismissTo('/donor/new-listing')} accessibilityHint="Takes under a minute" />
+        </Hero>
+      }
+    >
+      <Stack.Screen options={{ headerShown: false }} />
+      {mine.length === 0 ? (
+        <Card>
+          <Label>Nothing listed yet</Label>
+          <Body muted>List your untouched trays and follow them here until they are delivered.</Body>
         </Card>
+      ) : null}
+      {mine.map((l) => (
+        <DonationCard
+          key={l.id}
+          title={isPending(l.id) ? 'Saved, not sent yet' : STATUS_TITLE[l.status]}
+          detail={recipients.find((r) => r.id === l.recipientId)?.name ?? `Listing ${l.id}`}
+          stats={[
+            { label: 'Portions', value: l.portions },
+            { label: 'Trays', value: l.containers },
+            { label: 'Weight', value: `${l.weightKg} kg` },
+          ]}
+          status={l.status}
+          action="Open"
+          onPress={() => router.push(`/donor/listing/${l.id}`)}
+        />
       ))}
     </Screen>
   );

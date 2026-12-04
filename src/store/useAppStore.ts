@@ -1,168 +1,182 @@
 // Single shared store so ONE donation flows across donor → volunteer → recipient views.
 // Persisted locally (localStorage on web, AsyncStorage on native). No server, no real data.
+// Donation data is shared by every open phone; language, connection and unsent taps belong to one phone.
+//
+// `listings` / `volunteers` stand in for the server. While offline, a person's taps wait in `queue`:
+// only that role's own screens show them (useRoleView) until the connection returns and they are replayed.
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useMemo } from 'react';
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { persist, type PersistStorage } from 'zustand/middleware';
 
 import {
-  BADGES,
-  HOURS_PER_MISSION,
-  checkFoodSafety,
-  missionXp,
-  rankRecipients,
+  applyAction,
+  type Action,
+  type ActionBody,
   type Language,
   type Listing,
   type ListingInput,
   type Recipient,
   type Volunteer,
+  type World,
 } from '@/core';
-import { DONORS, RECIPIENTS, VOLUNTEERS } from '@/data/seed';
+import { CURRENT_RECIPIENT_ID, DONORS, RECIPIENTS, VOLUNTEERS } from '@/data/seed';
 
-/** Demo assumption: the wedding-night scenario arrives around 10 PM, as in the R1 journey map. */
-export const DEMO_ARRIVAL_HOUR = 22;
+export type Role = 'donor' | 'recipient' | 'volunteer';
+
+interface QueuedAction {
+  role: Role;
+  action: Action;
+}
 
 interface AppState {
   listings: Listing[];
   volunteers: Volunteer[];
   recipients: Recipient[];
   language: Language;
+  /** which recipient this phone is logged in as */
+  recipientId: string;
   offline: boolean;
-  /** actions taken while offline, replayed when back online */
-  queued: string[];
+  /** actions taken while offline, replayed in order when back online */
+  queue: QueuedAction[];
+  /** result of the last sync, shown once */
+  lastSync?: { sent: number; rejected: number };
 
   setLanguage: (l: Language) => void;
+  setRecipient: (id: string) => void;
   setOffline: (o: boolean) => void;
-
-  createListing: (input: ListingInput) => Listing;
-  recipientAccept: (listingId: string) => void;
-  recipientDecline: (listingId: string) => void;
-  volunteerAccept: (listingId: string, volunteerId: string) => void;
-  inviteSquad: (listingId: string, memberId: string) => void;
-  confirmPickup: (listingId: string) => void;
-  confirmDropoff: (listingId: string) => void;
-  markUnmatched: (listingId: string) => void;
-  resetDemo: () => void;
+  clearSyncNote: () => void;
+  /** Something a person taps on their phone: waits in the queue when offline. */
+  act: (role: Role, body: ActionBody) => void;
+  /** Something that happens elsewhere (other people, timers, demo set-up): always applied. */
+  simulate: (...bodies: ActionBody[]) => void;
+  createListing: (input: ListingInput) => string;
+  resetDemo: () => Promise<void>;
 }
 
-const nowIso = () => new Date().toISOString();
-const newId = () => 'L' + Math.random().toString(36).slice(2, 7).toUpperCase();
+export const newListingId = () => 'L' + Math.random().toString(36).slice(2, 7).toUpperCase();
+const stamp = (body: ActionBody): Action => ({ ...body, at: new Date().toISOString() });
+const worldOf = (s: Pick<AppState, 'listings' | 'volunteers' | 'recipients'>): World => ({
+  listings: s.listings,
+  volunteers: s.volunteers,
+  recipients: s.recipients,
+  donors: DONORS,
+});
+const changed = (w: World) => ({ listings: w.listings, volunteers: w.volunteers });
 
-function nextEligibleRecipient(listing: Listing, recipients: Recipient[], exclude: string[]): string | undefined {
-  const donor = DONORS.find((d) => d.id === listing.donorId)!;
-  return rankRecipients(recipients, listing, donor, DEMO_ARRIVAL_HOUR).find(
-    (m) => m.eligible && !exclude.includes(m.recipient.id),
-  )?.recipient.id;
-}
+type Phone = Pick<AppState, 'language' | 'recipientId' | 'offline' | 'queue'>;
+type Saved = Pick<AppState, 'listings' | 'volunteers'> & Phone;
+
+const FRESH_PHONE: Phone = { language: 'en', recipientId: CURRENT_RECIPIENT_ID, offline: false, queue: [] };
+
+const SHARED_KEY = 'tablebridge-demo';
+const PHONE_KEY = 'tablebridge-phone:';
+// Each phone on the demo page is a named frame; anywhere else there is just one phone.
+const phoneKey = PHONE_KEY + ((typeof window !== 'undefined' && window.name) || 'main');
+
+/** Saves donation data under a shared key and this phone's own settings under its own key. */
+const storage: PersistStorage<Saved> = {
+  getItem: async (name) => {
+    const [shared, phone] = await Promise.all([AsyncStorage.getItem(name), AsyncStorage.getItem(phoneKey)]);
+    if (!shared) return null;
+    const { state, version } = JSON.parse(shared);
+    return { state: { ...state, ...(phone ? JSON.parse(phone) : FRESH_PHONE) }, version };
+  },
+  setItem: async (name, { state, version }) => {
+    const { listings, volunteers, ...phone } = state;
+    await Promise.all([
+      AsyncStorage.setItem(name, JSON.stringify({ state: { listings, volunteers }, version })),
+      AsyncStorage.setItem(phoneKey, JSON.stringify(phone)),
+    ]);
+  },
+  removeItem: (name) => AsyncStorage.removeItem(name),
+};
 
 export const useAppStore = create<AppState>()(
   persist(
-    (set, get) => {
-      const patch = (id: string, fn: (l: Listing) => Partial<Listing>, label?: string) =>
-        set((s) => ({
-          listings: s.listings.map((l) =>
-            l.id === id
-              ? { ...l, ...fn(l), timeline: label ? [...l.timeline, { at: nowIso(), label }] : l.timeline }
-              : l,
-          ),
-          queued: s.offline && label ? [...s.queued, label] : s.queued,
-        }));
+    (set, get) => ({
+      listings: [],
+      volunteers: VOLUNTEERS,
+      recipients: RECIPIENTS,
+      ...FRESH_PHONE,
 
-      return {
-        listings: [],
-        volunteers: VOLUNTEERS,
-        recipients: RECIPIENTS,
-        language: 'en',
-        offline: false,
-        queued: [],
+      setLanguage: (language) => set({ language }),
+      setRecipient: (recipientId) => set({ recipientId }),
 
-        setLanguage: (language) => set({ language }),
-        setOffline: (offline) => set((s) => ({ offline, queued: offline ? s.queued : [] })),
-
-        createListing: (input) => {
-          const safety = checkFoodSafety(input);
-          const base: Listing = {
-            ...input,
-            id: newId(),
-            createdAt: nowIso(),
-            status: safety.ok ? 'awaitingRecipient' : 'blocked',
-            squadMemberIds: [],
-            safetyIssues: safety.issues,
-            timeline: [{ at: nowIso(), label: safety.ok ? 'Listed by donor' : 'Blocked by safety rules' }],
-          };
-          if (safety.ok) {
-            const rid = nextEligibleRecipient(base, get().recipients, []);
-            if (rid) {
-              base.recipientId = rid;
-              base.timeline.push({ at: nowIso(), label: 'Offered to best-fit recipient' });
-            } else {
-              base.status = 'unmatched';
-              base.timeline.push({ at: nowIso(), label: 'No recipient fits dietary needs / hours' });
-            }
+      setOffline: (offline) =>
+        set((s) => {
+          if (offline) return { offline, lastSync: undefined };
+          let world = worldOf(s);
+          let rejected = 0;
+          for (const q of s.queue) {
+            const next = applyAction(world, q.action);
+            if (next === world) rejected++;
+            world = next;
           }
-          set((s) => ({ listings: [base, ...s.listings] }));
-          return base;
-        },
+          const sent = s.queue.length - rejected;
+          return { ...changed(world), offline, queue: [], lastSync: s.queue.length ? { sent, rejected } : undefined };
+        }),
 
-        recipientAccept: (id) => patch(id, () => ({ status: 'matching' }), 'Recipient pre-confirmed meals'),
+      clearSyncNote: () => set({ lastSync: undefined }),
 
-        recipientDecline: (id) => {
-          const l = get().listings.find((x) => x.id === id);
-          if (!l) return;
-          const tried = [...(l.declinedRecipientIds ?? []), ...(l.recipientId ? [l.recipientId] : [])];
-          const next = nextEligibleRecipient(l, get().recipients, tried);
-          patch(
-            id,
-            () =>
-              next
-                ? { recipientId: next, status: 'awaitingRecipient', declinedRecipientIds: tried }
-                : { recipientId: undefined, status: 'unmatched', declinedRecipientIds: tried },
-            next ? 'Declined, offered to next recipient' : 'Declined, no other recipient available',
-          );
-        },
+      act: (role, body) =>
+        set((s) => {
+          const action = stamp(body);
+          return s.offline
+            ? { queue: [...s.queue, { role, action }] }
+            : { ...changed(applyAction(worldOf(s), action)), lastSync: undefined };
+        }),
 
-        volunteerAccept: (id, vid) => patch(id, () => ({ status: 'matched', volunteerId: vid }), 'Volunteer accepted mission'),
+      simulate: (...bodies) => set((s) => changed(bodies.map(stamp).reduce(applyAction, worldOf(s)))),
 
-        inviteSquad: (id, mid) =>
-          patch(id, (l) => ({ squadMemberIds: Array.from(new Set([...l.squadMemberIds, mid])) }), 'Squad member joined'),
+      createListing: (input) => {
+        const id = newListingId();
+        get().act('donor', { type: 'create', id, input });
+        return id;
+      },
 
-        confirmPickup: (id) => patch(id, () => ({ status: 'collected', collectedAt: nowIso() }), 'QR handover at hotel: liability transferred'),
-
-        confirmDropoff: (id) => {
-          const l = get().listings.find((x) => x.id === id);
-          if (!l || !l.volunteerId) return;
-          const squad = l.squadMemberIds.length > 0;
-          const xp = missionXp({ pickupVerified: true, dropoffVerified: true, squad, safetyCheckIns: 1 });
-          const team = [l.volunteerId, ...l.squadMemberIds];
-          const nightOwl = squad && new Date().getHours() >= 21;
-          set((s) => ({
-            volunteers: s.volunteers.map((v) =>
-              team.includes(v.id)
-                ? {
-                    ...v,
-                    xp: v.xp + xp,
-                    verifiedHours: v.verifiedHours + HOURS_PER_MISSION,
-                    badges: Array.from(
-                      new Set([...v.badges, 'firstRescue', ...(nightOwl ? ['nightOwl'] : [])]),
-                    ).filter((b) => BADGES.some((d) => d.id === b)),
-                  }
-                : v,
-            ),
-          }));
-          patch(id, () => ({ status: 'delivered', deliveredAt: nowIso() }), `Delivered & dual-scan verified (+${xp} XP)`);
-        },
-
-        markUnmatched: (id) => patch(id, () => ({ status: 'unmatched' }), 'No volunteer accepted in 15 min: escalated'),
-
-        resetDemo: () => set({ listings: [], volunteers: VOLUNTEERS, recipients: RECIPIENTS, offline: false, queued: [] }),
-      };
-    },
+      resetDemo: async () => {
+        set({ listings: [], volunteers: VOLUNTEERS, ...FRESH_PHONE, lastSync: undefined });
+        // Also clear what each demo phone had saved for itself.
+        const keys = await AsyncStorage.getAllKeys();
+        await AsyncStorage.multiRemove(keys.filter((k) => k.startsWith(PHONE_KEY)));
+      },
+    }),
     {
-      name: 'tablebridge-demo',
-      storage: createJSONStorage(() => AsyncStorage),
-      partialize: (s) => ({ listings: s.listings, volunteers: s.volunteers, language: s.language }),
+      name: SHARED_KEY,
+      version: 2,
+      // Demo data only: start fresh when the stored shape is from an older build.
+      migrate: () => ({}) as Saved,
+      storage,
+      partialize: (s) => ({
+        listings: s.listings,
+        volunteers: s.volunteers,
+        language: s.language,
+        recipientId: s.recipientId,
+        offline: s.offline,
+        queue: s.queue,
+      }),
     },
   ),
 );
 
-export const useListing = (id?: string) => useAppStore((s) => s.listings.find((l) => l.id === id));
+// Web: when another phone changes the donation data, pick it up straight away.
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('storage', (e) => {
+    if (e.key === SHARED_KEY) void useAppStore.persist.rehydrate();
+  });
+}
+
+/** What one role's phone shows: shared data plus that role's own unsent actions. */
+export function useRoleView(role: Role) {
+  const listings = useAppStore((s) => s.listings);
+  const volunteers = useAppStore((s) => s.volunteers);
+  const recipients = useAppStore((s) => s.recipients);
+  const queue = useAppStore((s) => s.queue);
+  return useMemo(() => {
+    const own = queue.filter((q) => q.role === role).map((q) => q.action);
+    const world = own.reduce(applyAction, worldOf({ listings, volunteers, recipients }));
+    return { ...world, isPending: (id: string) => own.some((a) => a.id === id) };
+  }, [listings, volunteers, recipients, queue, role]);
+}

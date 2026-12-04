@@ -1,41 +1,34 @@
 import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Body, Button, Card, Gap, Label, Screen, SyntheticNote, Title } from '@/components/ui';
+import { GreenFill } from '@/components/Hero';
+import { Text } from '@/components/Text';
+import { LogoMark } from '@/components/icons';
+import { TOUCH_MIN, colors, font, radius, space } from '@/theme';
 
-const ROLES = [
-  { href: '/donor', title: 'I have surplus food', who: 'Hotel / banquet / caterer', persona: 'Rohan, Banquet Manager' },
-  { href: '/volunteer', title: 'I want to deliver', who: 'Student / rider / driver', persona: 'Kavindu, Student Rider' },
-  { href: '/recipient', title: 'We receive meals', who: 'Elders’ home / shelter', persona: 'Kamala, Matron' },
-] as const;
-
-export default function Home() {
+export default function Splash() {
   return (
-    <Screen>
-      <Title sub="Rescue untouched buffet food within its safe window, matched to nearby volunteers and the people who need it.">
-        Every tray, to a table.
-      </Title>
-
-      <Card tone="accent">
-        <Label>Reviewers start here</Label>
-        <Body>Follow one donation from listing → match → collection → impact.</Body>
-        <Gap h={12} />
-        <Button title="Start guided demo" onPress={() => router.push('/demo')} />
-      </Card>
-
-      <Label>Or choose a role</Label>
-      {ROLES.map((r) => (
-        <Card key={r.href}>
-          <Body style={{ fontWeight: '800', fontSize: 18 }}>{r.title}</Body>
-          <Body muted>
-            {r.who} · demo as {r.persona}
-          </Body>
-          <Gap h={8} />
-          <Button title="Continue" variant="secondary" onPress={() => router.push(r.href)} />
-        </Card>
-      ))}
-
-      <Button title="Exception scenarios (testing)" variant="ghost" onPress={() => router.push('/exceptions')} />
-      <SyntheticNote />
-    </Screen>
+    <Pressable style={s.screen} onPress={() => router.replace('/login')} accessibilityRole="button" accessibilityLabel="TableBridge. Tap to start">
+      <StatusBar style="light" />
+      <GreenFill />
+      <View style={s.middle}>
+        <LogoMark color={colors.lime} width={120} />
+        <Text style={s.name}>TableBridge</Text>
+        <Text style={s.line}>Every tray, to a table.</Text>
+      </View>
+      <View style={s.start}>
+        <Text style={s.startText}>Tap to start</Text>
+      </View>
+    </Pressable>
   );
 }
+
+const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.accent, padding: space.xl },
+  middle: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  name: { color: colors.onAccent, fontSize: 42, fontWeight: '700', letterSpacing: -1, marginTop: space.xl },
+  line: { color: colors.onAccentMuted, fontSize: font.heading, marginTop: space.xs },
+  start: { minHeight: TOUCH_MIN + 8, borderRadius: radius.pill, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center', marginBottom: space.lg },
+  startText: { color: colors.text, fontSize: font.body, fontWeight: '700' },
+});

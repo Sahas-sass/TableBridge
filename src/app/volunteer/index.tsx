@@ -1,52 +1,77 @@
 import { Stack, router } from 'expo-router';
 
-import { Body, Button, Card, Label, Row, Screen, Title } from '@/components/ui';
-import { scoreVolunteer } from '@/core';
+import { DonationCard } from '@/components/DonationCard';
+import { Hero } from '@/components/Hero';
+import { Body, Card, Label, Screen } from '@/components/ui';
+import { scoreVolunteer, teamCanCarry, type Listing } from '@/core';
 import { CURRENT_VOLUNTEER_ID, DONORS } from '@/data/seed';
-import { useAppStore } from '@/store/useAppStore';
-import { colors } from '@/theme';
+import { useRoleView } from '@/store/useAppStore';
 
 export default function VolunteerFeed() {
-  const me = useAppStore((s) => s.volunteers.find((v) => v.id === CURRENT_VOLUNTEER_ID)!);
-  const listings = useAppStore((s) => s.listings);
+  const { listings, volunteers } = useRoleView('volunteer');
+  const me = volunteers.find((v) => v.id === CURRENT_VOLUNTEER_ID)!;
+  const squad = volunteers.filter((v) => v.id === me.id || (v.available && !!me.squadId && v.squadId === me.squadId));
   const open = listings.filter((l) => l.status === 'matching');
-  const mine = listings.filter((l) => l.volunteerId === me.id && (l.status === 'matched' || l.status === 'collected'));
+  // Includes missions taken by other riders, so the demo can follow them from this phone.
+  const active = listings.filter((l) => l.volunteerId && (l.status === 'matched' || l.status === 'collected'));
+
+  const load = (l: Listing) => [
+    { label: 'Trays', value: l.containers },
+    { label: 'Weight', value: `${l.weightKg} kg` },
+  ];
+  const openMission = (l: Listing) => router.push(`/volunteer/mission/${l.id}`);
 
   return (
-    <Screen>
-      <Stack.Screen options={{ title: 'Missions' }} />
-      <Title sub={`${me.name} · ${me.vehicle} · ${me.xp} XP`}>Rescue missions</Title>
-      <Row>
-        <Button title="Impact Passport" variant="secondary" onPress={() => router.push('/volunteer/passport')} />
-        <Button title="Leaderboard" variant="secondary" onPress={() => router.push('/volunteer/leaderboard')} />
-      </Row>
+    <Screen
+      hero={
+        <Hero
+          icon="mission"
+          name={me.name}
+          place={`${me.vehicle[0].toUpperCase()}${me.vehicle.slice(1)} rider, ${me.xp} points`}
+          headline={active.length ? 'Mission in progress' : open.length ? 'Food to rescue nearby' : 'Ready when you are'}
+        />
+      }
+    >
+      <Stack.Screen options={{ headerShown: false }} />
 
-      {mine.length ? <Label>Your active mission</Label> : null}
-      {mine.map((l) => (
-        <Card key={l.id} tone="accent">
-          <Body style={{ fontWeight: '800' }}>{l.status === 'matched' ? 'Go to hotel for pickup' : 'Deliver to shelter'}</Body>
-          <Button title="Continue mission" onPress={() => router.push(`/volunteer/mission/${l.id}`)} />
-        </Card>
-      ))}
+      {active.map((l) => {
+        const rider = volunteers.find((v) => v.id === l.volunteerId)!;
+        const mine = rider.id === me.id;
+        return (
+          <DonationCard
+            key={l.id}
+            title={l.status === 'matched' ? 'Go to the hotel for pickup' : 'Deliver the meals'}
+            detail={mine ? DONORS.find((d) => d.id === l.donorId)!.name : `Demo: ${rider.name} took this mission`}
+            stats={[{ label: 'Portions', value: l.portions }, ...load(l)]}
+            status={l.status}
+            action={mine ? 'Continue mission' : `Follow ${rider.name}`}
+            onPress={() => openMission(l)}
+          />
+        );
+      })}
 
-      <Label>Near you now</Label>
-      {open.length === 0 ? <Body muted>No open missions. You will get an alert when a nearby listing fits your vehicle.</Body> : null}
       {open.map((l) => {
         const donor = DONORS.find((d) => d.id === l.donorId)!;
         const m = scoreVolunteer(me, l, donor);
         return (
-          <Card key={l.id}>
-            <Body style={{ color: colors.accent, fontWeight: '900' }}>AI MATCH {m.score}% (simulated)</Body>
-            <Body style={{ fontWeight: '800' }}>
-              {l.containers} sealed trays ({l.weightKg} kg) · {m.fitsVehicle ? `fits 1 ${me.vehicle}` : 'needs a squad partner'}
-            </Body>
-            <Body muted>
-              {donor.name} · {m.distanceKm.toFixed(1)} km · ~{m.etaMin} min
-            </Body>
-            <Button title="View mission" onPress={() => router.push(`/volunteer/mission/${l.id}`)} />
-          </Card>
+          <DonationCard
+            key={l.id}
+            title={donor.name}
+            detail={m.fitsVehicle ? `Fits your ${me.vehicle}` : teamCanCarry(squad, l) ? 'Needs a squad partner' : 'Needs a bigger vehicle'}
+            tag={`AI match ${m.score}% (simulated)`}
+            stats={[{ label: 'Distance', value: `${m.distanceKm.toFixed(1)} km` }, ...load(l)]}
+            action="View mission"
+            onPress={() => openMission(l)}
+          />
         );
       })}
+
+      {active.length + open.length === 0 ? (
+        <Card>
+          <Label>No open missions</Label>
+          <Body muted>You will get an alert when a nearby listing fits your vehicle.</Body>
+        </Card>
+      ) : null}
     </Screen>
   );
 }
