@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import QRCode from 'react-native-qrcode-svg';
 
 import type { Listing } from '@/core';
