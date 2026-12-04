@@ -8,6 +8,7 @@ import { checkFoodSafety, type DietaryTag, type ListingInput } from '@/core';
 import { CURRENT_DONOR_ID } from '@/data/seed';
 import { translate } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
+import { colors } from '@/theme';
 
 const TAGS: DietaryTag[] = ['halal', 'vegetarian', 'lowSpice', 'containsDairy', 'diabeticFriendly', 'containsNuts'];
 
@@ -39,8 +40,7 @@ export default function NewListing() {
   const toggle = (t: DietaryTag) => setTags((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t]));
 
   const submit = () => {
-    const l = create(input);
-    router.replace(`/donor/listing/${l.id}`);
+    router.replace(`/donor/listing/${create(input)}`);
   };
 
   return (
@@ -48,7 +48,7 @@ export default function NewListing() {
       <Stack.Screen options={{ title: 'List surplus' }} />
 
       <Card>
-        <Label>Volume</Label>
+        <Label>How much food?</Label>
         <Counter label="Portions" value={portions} onChange={setPortions} step={5} />
         <Counter label="Sealed trays" value={containers} onChange={setContainers} min={1} />
         <Counter label="Weight" value={weightKg} onChange={setWeight} unit="kg" min={1} />
@@ -75,7 +75,7 @@ export default function NewListing() {
           <Body>✓ Safe: {Math.floor(safety.minutesRemaining / 60)}h {safety.minutesRemaining % 60}m left in the 4-hour window.</Body>
         ) : (
           safety.issues.map((i) => (
-            <Body key={i} style={{ color: '#FF6B6B' }}>
+            <Body key={i} style={{ color: colors.danger }}>
               ✕ {i}
             </Body>
           ))
@@ -83,11 +83,11 @@ export default function NewListing() {
       </Card>
 
       <Button
-        title={safety.ok ? 'Broadcast surplus' : 'Cannot broadcast: fix safety issues'}
+        title={safety.ok ? 'Send listing' : 'Fix the safety issues first'}
         onPress={submit}
         disabled={!safety.ok}
       />
-      <Body muted>Unsafe food is never broadcast. Rewards never depend on food volume.</Body>
+      <Body muted>Unsafe food is never sent. Rewards never depend on food volume.</Body>
     </Screen>
   );
 }

@@ -75,11 +75,12 @@ export type ListingStatus =
   | 'blocked' // failed safety rules, never broadcast
   | 'awaitingRecipient'
   | 'matching'
+  | 'escalated' // nobody nearby accepted, search widened
   | 'matched'
   | 'collected'
   | 'delivered'
-  | 'expired'
-  | 'unmatched'; // nobody accepted in time
+  | 'expired' // became unsafe after listing, stopped
+  | 'unmatched'; // closed: no recipient or volunteer found
 
 export interface Listing extends ListingInput {
   id: string;

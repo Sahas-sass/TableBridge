@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/Text';
 import type { Language } from '@/core';
 import { LANGUAGE_LABELS } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
@@ -26,7 +27,7 @@ export function LanguageToggle() {
 }
 
 const s = StyleSheet.create({
-  row: { flexDirection: 'row', alignSelf: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: radius.pill, padding: 3, marginBottom: space.lg },
+  row: { flexDirection: 'row', alignSelf: 'flex-start', backgroundColor: colors.surfaceRaised, borderRadius: radius.pill, padding: 3, marginBottom: space.sm },
   opt: { minHeight: 40, minWidth: 72, paddingHorizontal: space.md, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   txt: { color: colors.text, fontSize: 16, fontWeight: '700' },
 });

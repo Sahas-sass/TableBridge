@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/Text';
 import { Body, Label, Screen, Title } from '@/components/ui';
 import { CURRENT_RECIPIENT_ID } from '@/data/seed';
 import { useAppStore } from '@/store/useAppStore';
@@ -29,6 +30,6 @@ export default function SmsPreview() {
 }
 
 const s = StyleSheet.create({
-  sms: { backgroundColor: colors.surfaceRaised, borderRadius: radius.lg, padding: space.lg, marginBottom: space.lg, borderWidth: 1, borderColor: colors.border },
+  sms: { backgroundColor: colors.accentSoft, borderRadius: radius.lg, padding: space.lg, marginBottom: space.lg },
   txt: { color: colors.text, fontSize: 17, lineHeight: 26 },
 });

@@ -1,9 +1,10 @@
 import { Stack } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
 
-import { Body, Card, Label, Screen, Title } from '@/components/ui';
+import { Body, Screen, Title } from '@/components/ui';
 import { CURRENT_VOLUNTEER_ID } from '@/data/seed';
 import { useAppStore } from '@/store/useAppStore';
-import { colors } from '@/theme';
+import { colors, radius, space } from '@/theme';
 
 export default function Leaderboard() {
   const volunteers = useAppStore((s) => s.volunteers);
@@ -11,16 +12,23 @@ export default function Leaderboard() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'Leaderboard' }} />
-      <Title sub="Ranked by verified missions (XP), never by speed or food volume.">This month</Title>
-      <Card>
-        <Label>Volunteers (synthetic)</Label>
-        {ranked.map((v, i) => (
-          <Body key={v.id} style={v.id === CURRENT_VOLUNTEER_ID ? { color: colors.accent, fontWeight: '800' } : undefined}>
-            {i + 1}. {v.name} · {v.xp} XP · {v.verifiedHours} h
-          </Body>
-        ))}
-      </Card>
+      <Stack.Screen options={{ title: 'Ranks' }} />
+      <Title sub="Ranked by verified missions, never by speed or amount of food. Fictional volunteers.">This month</Title>
+      {ranked.map((v, i) => (
+        <View key={v.id} style={[s.row, v.id === CURRENT_VOLUNTEER_ID && { backgroundColor: colors.accentSoft }]}>
+          <Body style={s.rank}>{i + 1}</Body>
+          <View style={{ flex: 1 }}>
+            <Body style={{ fontWeight: '700' }}>{v.id === CURRENT_VOLUNTEER_ID ? `${v.name} (you)` : v.name}</Body>
+            <Body muted>{v.verifiedHours} verified {v.verifiedHours === 1 ? 'hour' : 'hours'}</Body>
+          </View>
+          <Body style={{ fontWeight: '700' }}>{v.xp}</Body>
+        </View>
+      ))}
     </Screen>
   );
 }
+
+const s = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, paddingHorizontal: space.lg, borderRadius: radius.md },
+  rank: { width: 24, color: colors.accent, fontWeight: '700' },
+});

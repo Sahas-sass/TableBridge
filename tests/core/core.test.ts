@@ -7,6 +7,7 @@ import { fitsVehicle, rankVolunteers } from '../../src/core/matching/scoreVolunt
 import { scoreRecipient } from '../../src/core/matching/scoreRecipient';
 import { missionXp } from '../../src/core/gamification/points';
 import type { Donor, Listing, Recipient, Volunteer } from '../../src/core/types';
+import { applyAction, type Action, type ActionBody, type World } from '../../src/core/workflow';
 
 const now = new Date('2026-12-05T22:30:00+05:30');
 const hoursAgo = (h: number) => new Date(now.getTime() - h * 3600_000).toISOString();
@@ -70,4 +71,56 @@ test('no XP without both verification scans; squad doubles', () => {
   const solo = missionXp({ pickupVerified: true, dropoffVerified: true, squad: false, safetyCheckIns: 1 });
   const squad = missionXp({ pickupVerified: true, dropoffVerified: true, squad: true, safetyCheckIns: 1 });
   assert.equal(squad, solo * 2);
+});
+
+// --- Workflow rules ---
+
+const home = (id: string, over: Partial<Recipient> = {}): Recipient => ({
+  id, name: id, contactName: id, area: 'A', location: { lat: 6.85, lng: 79.87 }, residents: 40,
+  requiredTags: [], excludedTags: [], acceptFrom: 17, acceptUntil: 24, language: 'en', smsOnly: false, ...over,
+});
+const world = (l: Partial<Listing> = {}): World => ({
+  listings: [listing({ recipientId: 'r1', ...l })],
+  volunteers: [vol({ id: 'a', squadId: 's' }), vol({ id: 'b', squadId: 's' }), vol({ id: 'c' })],
+  recipients: [home('r1'), home('r2')],
+  donors: [donor],
+});
+const run = (w: World, ...steps: ActionBody[]) =>
+  steps.reduce((acc, s) => applyAction(acc, { ...s, at: now.toISOString() } as Action), w);
+
+test('overweight load cannot be accepted alone, but a squad can share it', () => {
+  const w = world({ weightKg: 25 });
+  const accept: ActionBody = { type: 'volunteerAccept', id: 'L1', volunteerId: 'a' };
+  assert.equal(run(w, accept), w);
+  assert.equal(run(w, { type: 'inviteSquad', id: 'L1', memberId: 'b' }, accept).listings[0].status, 'matched');
+  // someone outside the squad does not add capacity
+  assert.equal(run(w, { type: 'inviteSquad', id: 'L1', memberId: 'c' }, accept).listings[0].status, 'matching');
+});
+
+test('decline moves to the next recipient, then closes', () => {
+  const decline: ActionBody = { type: 'recipientDecline', id: 'L1' };
+  const once = run(world({ status: 'awaitingRecipient' }), decline);
+  assert.equal(once.listings[0].recipientId, 'r2');
+  assert.equal(run(once, decline).listings[0].status, 'unmatched');
+});
+
+test('escalated listing can still be rescued or closed', () => {
+  const esc = run(world(), { type: 'escalate', id: 'L1' });
+  assert.equal(esc.listings[0].status, 'escalated');
+  assert.equal(run(esc, { type: 'volunteerAccept', id: 'L1', volunteerId: 'a' }).listings[0].status, 'matched');
+  assert.equal(run(esc, { type: 'closeUnmatched', id: 'L1' }).listings[0].status, 'unmatched');
+});
+
+test('food is re-checked at pickup and at delivery', () => {
+  const matched = world({ status: 'matched', volunteerId: 'a' });
+  assert.equal(run(matched, { type: 'pickup', id: 'L1', reading: { tempC: 40, sealed: true } }).listings[0].status, 'expired');
+  const late = run(matched, { type: 'pickup', id: 'L1' }, { type: 'skipTime', id: 'L1', hours: 3.5 }, { type: 'dropoff', id: 'L1' });
+  assert.equal(late.listings[0].status, 'expired');
+  assert.equal(late.volunteers[0].xp, 0);
+});
+
+test('replaying an action twice changes nothing the second time', () => {
+  const once = run(world({ status: 'collected', volunteerId: 'a' }), { type: 'dropoff', id: 'L1' });
+  assert.equal(once.listings[0].status, 'delivered');
+  assert.equal(run(once, { type: 'dropoff', id: 'L1' }), once);
 });

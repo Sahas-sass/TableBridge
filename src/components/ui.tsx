@@ -1,13 +1,16 @@
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { TOUCH_MIN, colors, font, radius, space } from '@/theme';
 
-export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
-  if (!scroll) return <View style={[s.screen, s.pad]}>{children}</View>;
+import { Text } from './Text';
+
+/** With a `hero`, the first child (a Card) overlaps the green header. */
+export function Screen({ children, hero }: { children: ReactNode; hero?: ReactNode }) {
   return (
-    <ScrollView style={s.screen} contentContainerStyle={s.pad}>
-      {children}
+    <ScrollView style={s.screen} showsVerticalScrollIndicator={false}>
+      {hero}
+      <View style={[s.pad, hero ? s.overlap : null]}>{children}</View>
     </ScrollView>
   );
 }
@@ -46,7 +49,7 @@ export function Body({ children, muted, style }: { children: ReactNode; muted?: 
   return <Text style={[muted ? s.muted : s.body, style]}>{children}</Text>;
 }
 
-type BtnVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
+type BtnVariant = 'primary' | 'lime' | 'secondary' | 'danger' | 'ghost';
 export function Button({
   title,
   onPress,
@@ -70,8 +73,9 @@ export function Button({
       style={({ pressed }) => [
         s.btn,
         variant === 'primary' && { backgroundColor: colors.accent },
-        variant === 'secondary' && { borderColor: colors.border, borderWidth: 1, backgroundColor: colors.surfaceRaised },
-        variant === 'danger' && { borderColor: colors.danger, borderWidth: 1 },
+        variant === 'lime' && { backgroundColor: colors.lime },
+        variant === 'secondary' && { borderColor: colors.accent, borderWidth: 1.5, backgroundColor: colors.surface },
+        variant === 'danger' && { borderColor: colors.danger, borderWidth: 1.5 },
         variant === 'ghost' && { backgroundColor: 'transparent' },
         (pressed || disabled) && { opacity: disabled ? 0.4 : 0.8 },
       ]}
@@ -80,6 +84,7 @@ export function Button({
         style={[
           s.btnText,
           variant === 'primary' && { color: colors.onAccent },
+          variant === 'secondary' && { color: colors.accent },
           variant === 'danger' && { color: colors.danger },
           variant === 'ghost' && { color: colors.textMuted },
         ]}
@@ -97,9 +102,9 @@ export function Chip({ label, active, onPress }: { label: string; active?: boole
       disabled={!onPress}
       accessibilityRole={onPress ? 'checkbox' : 'text'}
       accessibilityState={onPress ? { checked: !!active } : undefined}
-      style={[s.chip, active && { backgroundColor: colors.accent, borderColor: colors.accent }]}
+      style={[s.chip, active && (onPress ? s.chipOn : s.chipInfo)]}
     >
-      <Text style={[s.chipText, active && { color: colors.onAccent }]}>
+      <Text style={[s.chipText, active && { color: onPress ? colors.onAccent : colors.accent }]}>
         {active ? '✓ ' : ''}
         {label}
       </Text>
@@ -153,25 +158,28 @@ export function Gap({ h = space.md }: { h?: number }) {
 }
 
 export function SyntheticNote() {
-  return <Text style={s.note}>Demo prototype · synthetic data · matching is simulated with transparent rules</Text>;
+  return <Text style={s.note}>Demo with fictional data. Matching is simulated with fixed rules.</Text>;
 }
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  pad: { padding: space.lg, paddingBottom: space.xxl * 2 },
-  title: { color: colors.text, fontSize: font.title, fontWeight: '800' },
-  body: { color: colors.text, fontSize: font.body, lineHeight: 22 },
-  muted: { color: colors.textMuted, fontSize: font.small, lineHeight: 20 },
-  label: { color: colors.textMuted, fontSize: font.tiny, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase', marginBottom: space.sm },
-  card: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, padding: space.lg, marginBottom: space.md },
-  btn: { minHeight: TOUCH_MIN + 4, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.lg, marginBottom: space.sm },
-  btnText: { color: colors.text, fontSize: font.body, fontWeight: '800' },
-  chip: { minHeight: 40, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, justifyContent: 'center' },
+  pad: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.xxl },
+  overlap: { marginTop: -40, paddingTop: 0 },
+  title: { color: colors.text, fontSize: font.title, lineHeight: 34, fontWeight: '700', letterSpacing: -0.3 },
+  body: { color: colors.text, fontSize: font.body, lineHeight: 24 },
+  muted: { color: colors.textMuted, fontSize: font.small, lineHeight: 21 },
+  label: { color: colors.text, fontSize: font.body, fontWeight: '700', marginBottom: space.sm },
+  card: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.lg, padding: 20, marginBottom: space.md },
+  btn: { minHeight: TOUCH_MIN + 4, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.xl, paddingVertical: space.sm, marginBottom: space.sm },
+  btnText: { color: colors.text, fontSize: font.body, fontWeight: '700', textAlign: 'center' },
+  chip: { minHeight: 44, paddingHorizontal: space.lg, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, justifyContent: 'center' },
+  chipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  chipInfo: { minHeight: 36, backgroundColor: colors.accentSoft, borderColor: colors.accentSoft },
   chipText: { color: colors.text, fontSize: font.small, fontWeight: '600' },
   counterRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: space.xs },
-  counterCtl: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  counterBtn: { width: TOUCH_MIN, height: TOUCH_MIN, borderRadius: radius.sm, backgroundColor: colors.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
-  counterSym: { color: colors.text, fontSize: 24, fontWeight: '700' },
-  counterVal: { color: colors.text, fontSize: font.heading, fontWeight: '800', minWidth: 64, textAlign: 'center' },
+  counterCtl: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  counterBtn: { width: TOUCH_MIN, height: TOUCH_MIN, borderRadius: radius.pill, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  counterSym: { color: colors.accent, fontSize: 24, fontWeight: '600' },
+  counterVal: { color: colors.text, fontSize: font.heading, fontWeight: '700', minWidth: 72, textAlign: 'center' },
   note: { color: colors.textMuted, fontSize: font.tiny, textAlign: 'center', marginTop: space.lg },
 });

@@ -5,13 +5,13 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0B0F0C",
+        "backgroundColor": "#0B5A43",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -24,11 +24,12 @@
       "output": "single",
       "bundler": "metro",
       "name": "TableBridge",
-      "themeColor": "#0B0F0C",
-      "backgroundColor": "#0B0F0C"
+      "themeColor": "#0B5A43",
+      "backgroundColor": "#FFFFFF"
     },
     "plugins": [
-      "expo-router"
+      "expo-router",
+      "expo-font"
     ],
     "scheme": "tablebridge",
     "experiments": {

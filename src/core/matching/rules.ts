@@ -22,6 +22,9 @@ export const VOLUNTEER_WEIGHTS = {
 /** Volunteers further than this are not pinged. */
 export const MAX_VOLUNTEER_RADIUS_KM = 8;
 
+/** Wider search used when nobody nearby accepts in time. */
+export const ESCALATED_RADIUS_KM = 15;
+
 /** Recipient score weights (sum = 1). */
 export const RECIPIENT_WEIGHTS = {
   proximity: 0.4,
