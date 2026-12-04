@@ -17,5 +17,10 @@
   "tag.containsDairy": "Contains dairy",
   "tag.diabeticFriendly": "Diabetic-friendly",
   "tag.containsNuts": "Contains nuts",
-  "recipient.cancelled": "Sorry, no volunteer was available in time. Nothing will be sent tonight."
+  "recipient.cancelled": "Sorry, no volunteer was available in time. Nothing will be sent tonight.",
+  "recipient.delayed": "Still finding a volunteer. We will confirm before anything is sent.",
+  "recipient.unsafe": "Sorry, this food is no longer safe. Please do not serve it.",
+  "nav.meals": "Meals",
+  "nav.account": "Account",
+  "account.logout": "Log out"
 }
