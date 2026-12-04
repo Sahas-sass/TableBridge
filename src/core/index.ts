@@ -8,3 +8,4 @@ export * from './gamification/points';
 export * from './gamification/impact';
 export * from './gamification/badges';
 export * from './prediction/surplusForecast';
+export * from './workflow';

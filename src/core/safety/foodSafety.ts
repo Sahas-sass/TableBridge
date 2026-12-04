@@ -23,6 +23,37 @@ export interface SafetyResult {
   minutesRemaining: number;
 }
 
+/** What the person at the handover sees on the trays right now. */
+export interface HandoverReading {
+  tempC: number;
+  sealed: boolean;
+}
+
+const tempIsSafe = (t: number) => t >= SAFETY_RULES.minHotHoldingTempC || t <= SAFETY_RULES.maxChilledTempC;
+
+/** Re-check at pickup and delivery. `travelMin` = time still needed to reach the recipient. Empty = safe. */
+export function checkHandover(
+  food: Pick<ListingInput, 'cookedAt'>,
+  reading: HandoverReading,
+  now: Date = new Date(),
+  travelMin = 0,
+): string[] {
+  const issues: string[] = [];
+  const minutesLeft = SAFETY_RULES.maxHoursFromCooking * 60 - (now.getTime() - new Date(food.cookedAt).getTime()) / 60_000;
+  if (minutesLeft <= 0) {
+    issues.push(`Food is past the ${SAFETY_RULES.maxHoursFromCooking}-hour safety window.`);
+  } else if (minutesLeft < travelMin) {
+    issues.push('Not enough safe time left to reach the recipient.');
+  }
+  if (!tempIsSafe(reading.tempC)) {
+    issues.push(
+      `Temperature ${reading.tempC}°C is in the unsafe zone (${SAFETY_RULES.maxChilledTempC}–${SAFETY_RULES.minHotHoldingTempC}°C).`,
+    );
+  }
+  if (!reading.sealed) issues.push('Trays are not sealed.');
+  return issues;
+}
+
 export function checkFoodSafety(input: ListingInput, now: Date = new Date()): SafetyResult {
   const issues: string[] = [];
   const cooked = new Date(input.cookedAt);
@@ -39,9 +70,7 @@ export function checkFoodSafety(input: ListingInput, now: Date = new Date()): Sa
   }
 
   const t = input.holdingTempC;
-  const hot = t >= SAFETY_RULES.minHotHoldingTempC;
-  const cold = t <= SAFETY_RULES.maxChilledTempC;
-  if (!hot && !cold) {
+  if (!tempIsSafe(t)) {
     issues.push(
       `Holding temperature ${t}°C is in the unsafe zone (${SAFETY_RULES.maxChilledTempC}–${SAFETY_RULES.minHotHoldingTempC}°C).`,
     );

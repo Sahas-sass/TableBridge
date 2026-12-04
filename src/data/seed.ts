@@ -14,6 +14,8 @@ export const VOLUNTEERS: Volunteer[] = [
   { id: 'v3', name: 'Imran H.', vehicle: 'tuktuk', location: { lat: 6.83, lng: 79.87 }, reliability: 0.75, available: true, xp: 300, verifiedHours: 3, badges: ['firstRescue'] },
   { id: 'v4', name: 'Dilan K.', vehicle: 'car', location: { lat: 6.9, lng: 79.86 }, reliability: 0.95, available: true, xp: 910, verifiedHours: 9, badges: ['firstRescue', 'safeHands'] },
   { id: 'v5', name: 'Sanduni W.', vehicle: 'motorbike', location: { lat: 6.78, lng: 79.88 }, reliability: 0.6, available: false, xp: 120, verifiedHours: 1, badges: [] },
+  // Outside the normal 8 km radius: only reached when a listing is escalated.
+  { id: 'v6', name: 'Ruwan T.', vehicle: 'car', location: { lat: 6.91, lng: 79.93 }, reliability: 0.85, available: true, xp: 210, verifiedHours: 2, badges: ['firstRescue'] },
 ];
 
 export const RECIPIENTS: Recipient[] = [
