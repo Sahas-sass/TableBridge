@@ -145,7 +145,7 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: SHARED_KEY,
-      version: 3,
+      version: 4,
       // Demo data only: start fresh when the stored shape is from an older build.
       migrate: () => ({}) as Saved,
       storage,

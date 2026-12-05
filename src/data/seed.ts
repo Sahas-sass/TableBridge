@@ -4,8 +4,8 @@
 import type { Donor, Recipient, Volunteer } from '@/core';
 
 export const DONORS: Donor[] = [
-  { id: 'd1', name: 'Seabreeze Grand Hotel', managerName: 'Rohan P.', area: 'Dehiwala', location: { lat: 6.84, lng: 79.865 } },
-  { id: 'd2', name: 'Lotus Banquet Hall', managerName: 'Nadeesha F.', area: 'Nugegoda', location: { lat: 6.872, lng: 79.889 } },
+  { id: 'd1', name: 'Seabreeze Grand Hotel', managerName: 'Rohan P.', area: 'Dehiwala', address: 'Service entrance, 1 Demo Beach Road', location: { lat: 6.84, lng: 79.865 } },
+  { id: 'd2', name: 'Lotus Banquet Hall', managerName: 'Nadeesha F.', area: 'Nugegoda', address: 'Kitchen gate, 2 Demo High Street', location: { lat: 6.872, lng: 79.889 } },
 ];
 
 export const VOLUNTEERS: Volunteer[] = [
@@ -19,9 +19,9 @@ export const VOLUNTEERS: Volunteer[] = [
 ];
 
 export const RECIPIENTS: Recipient[] = [
-  { id: 'r1', name: 'Sahana Elders’ Home', contactName: 'Kamala J.', area: 'Ratmalana', location: { lat: 6.82, lng: 79.88 }, residents: 35, requiredTags: ['lowSpice'], excludedTags: ['containsNuts'], acceptFrom: 17, acceptUntil: 24, language: 'si', smsOnly: false },
-  { id: 'r2', name: 'Arunodaya Children’s Shelter', contactName: 'Selvi R.', area: 'Wellawatte', location: { lat: 6.874, lng: 79.86 }, residents: 50, requiredTags: ['vegetarian'], excludedTags: [], acceptFrom: 11, acceptUntil: 21, language: 'ta', smsOnly: true },
-  { id: 'r3', name: 'Mercy Community Kitchen', contactName: 'Fathima N.', area: 'Dehiwala', location: { lat: 6.85, lng: 79.87 }, residents: 80, requiredTags: ['halal'], excludedTags: [], acceptFrom: 6, acceptUntil: 23, language: 'en', smsOnly: false },
+  { id: 'r1', name: 'Sahana Elders’ Home', contactName: 'Kamala J.', area: 'Ratmalana', address: '3 Demo Temple Lane', location: { lat: 6.82, lng: 79.88 }, residents: 35, requiredTags: ['lowSpice'], excludedTags: ['containsNuts'], acceptFrom: 17, acceptUntil: 24, language: 'si', smsOnly: false },
+  { id: 'r2', name: 'Arunodaya Children’s Shelter', contactName: 'Selvi R.', area: 'Wellawatte', address: '4 Demo Station Road', location: { lat: 6.874, lng: 79.86 }, residents: 50, requiredTags: ['vegetarian'], excludedTags: [], acceptFrom: 11, acceptUntil: 21, language: 'ta', smsOnly: true },
+  { id: 'r3', name: 'Mercy Community Kitchen', contactName: 'Fathima N.', area: 'Dehiwala', address: '5 Demo Church Street', location: { lat: 6.85, lng: 79.87 }, residents: 80, requiredTags: ['halal'], excludedTags: [], acceptFrom: 6, acceptUntil: 23, language: 'en', smsOnly: false },
 ];
 
 export const CURRENT_DONOR_ID = 'd1';

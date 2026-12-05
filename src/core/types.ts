@@ -22,6 +22,8 @@ export interface Donor {
   managerName: string;
   location: GeoPoint;
   area: string;
+  /** shown to the volunteer only after accepting */
+  address: string;
 }
 
 export interface VolunteerRecord {
@@ -54,6 +56,8 @@ export interface Recipient {
   contactName: string;
   location: GeoPoint;
   area: string;
+  /** shown to the volunteer only after accepting */
+  address: string;
   residents: number;
   /** tags the recipient REQUIRES every item to satisfy, e.g. vegetarian */
   requiredTags: DietaryTag[];
@@ -101,6 +105,8 @@ export interface Listing extends ListingInput {
   squadMemberIds: string[];
   declinedRecipientIds?: string[];
   safetyIssues: string[];
+  /** promised arrival time: set with the offer, updated once when a rider accepts */
+  arrivalAt?: string;
   collectedAt?: string;
   deliveredAt?: string;
   /** volunteer's safety check-in between hotel and recipient */

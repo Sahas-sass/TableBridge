@@ -13,6 +13,13 @@ import type { Donor, Listing, ListingInput, Recipient, Volunteer } from './types
 /** Demo assumption: the wedding-night scenario arrives around 10 PM, as in the R1 journey map. */
 export const DEMO_ARRIVAL_HOUR = 22;
 
+/** Demo assumption: minutes to find a rider and get them to the hotel. */
+const FIND_RIDER_MIN = 25;
+/** Demo assumption: minutes to check and load the trays. */
+const LOADING_MIN = 5;
+
+const minutesAfter = (at: string, min: number) => new Date(new Date(at).getTime() + min * 60_000).toISOString();
+
 export interface World {
   listings: Listing[];
   volunteers: Volunteer[];
@@ -32,6 +39,8 @@ export type ActionBody =
   | { type: 'checkIn'; id: string }
   /** the recipient scans the volunteer's code and receives the food */
   | { type: 'dropoff'; id: string }
+  /** the volunteer cannot continue; never affects their record */
+  | { type: 'giveUp'; id: string }
   /** the volunteer stops because the food expired on the way */
   | { type: 'stopLate'; id: string }
   /** the recipient finds a problem at the door */
@@ -81,7 +90,8 @@ function createListing(world: World, id: string, input: ListingInput, at: string
   };
   if (safety.ok) {
     listing.recipientId = nextRecipientId(world, listing, []);
-    if (!listing.recipientId) listing.status = 'unmatched';
+    if (listing.recipientId) listing.arrivalAt = minutesAfter(at, FIND_RIDER_MIN + dropoffMinutes(world, listing));
+    else listing.status = 'unmatched';
     listing.timeline.push({
       at,
       label: listing.recipientId ? 'Offered to best-fit recipient' : 'No recipient fits dietary needs / hours',
@@ -122,7 +132,14 @@ export function applyAction(world: World, action: Action): World {
       const tried = [...(l.declinedRecipientIds ?? []), ...(l.recipientId ? [l.recipientId] : [])];
       const next = nextRecipientId(world, l, tried);
       return next
-        ? patch({ recipientId: next, declinedRecipientIds: tried }, 'Declined, offered to next recipient')
+        ? patch(
+            {
+              recipientId: next,
+              declinedRecipientIds: tried,
+              arrivalAt: minutesAfter(at, FIND_RIDER_MIN + dropoffMinutes(world, { ...l, recipientId: next })),
+            },
+            'Declined, offered to next recipient',
+          )
         : patch(
             { recipientId: undefined, status: 'unmatched', declinedRecipientIds: tried },
             'Declined, no other recipient available',
@@ -138,8 +155,15 @@ export function applyAction(world: World, action: Action): World {
       const team = missionTeam(world.volunteers, l, action.volunteerId);
       if (!teamCanCarry(team, l)) return world;
       if (lateIssues.length) return stop(lateIssues, 'before pickup');
+      const donor = world.donors.find((d) => d.id === l.donorId);
+      const toHotel = donor ? etaMinutes(distanceKm(team[0].location, donor.location)) : 0;
       return patch(
-        { status: 'matched', volunteerId: action.volunteerId, squadMemberIds: team.slice(1).map((v) => v.id) },
+        {
+          status: 'matched',
+          volunteerId: action.volunteerId,
+          squadMemberIds: team.slice(1).map((v) => v.id),
+          arrivalAt: minutesAfter(at, toHotel + LOADING_MIN + dropoffMinutes(world, l)),
+        },
         `${team[0].name} accepted the mission`,
       );
     }
@@ -166,6 +190,16 @@ export function applyAction(world: World, action: Action): World {
     case 'checkIn':
       if (l.status !== 'collected' || l.checkedInAt) return world;
       return patch({ checkedInAt: at }, 'Volunteer stopped safely and checked in');
+
+    case 'giveUp':
+      if (l.status === 'matched') {
+        return patch(
+          { status: 'matching', volunteerId: undefined, squadMemberIds: [] },
+          'Volunteer could not continue: asking others',
+        );
+      }
+      if (l.status === 'collected') return patch({ status: 'unmatched' }, 'Volunteer could not continue: delivery stopped');
+      return world;
 
     case 'stopLate':
       if (l.status !== 'collected' || !lateIssues.length) return world;

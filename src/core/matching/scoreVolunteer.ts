@@ -2,16 +2,20 @@ import { distanceKm, etaMinutes } from '../geo';
 import type { Donor, Listing, MatchReason, Volunteer, VolunteerMatch } from '../types';
 import { ESCALATED_RADIUS_KM, MAX_VOLUNTEER_RADIUS_KM, VEHICLE_CAPACITY, VOLUNTEER_WEIGHTS } from './rules';
 
-export function fitsVehicle(v: Volunteer, l: Pick<Listing, 'weightKg' | 'containers'>, squadSize = 1): boolean {
-  const cap = VEHICLE_CAPACITY[v.vehicle];
-  return l.weightKg <= cap.maxKg * squadSize && l.containers <= cap.maxContainers * squadSize;
+type Load = Pick<Listing, 'weightKg' | 'containers'>;
+
+export function fitsVehicle(v: Pick<Volunteer, 'vehicle'>, l: Load, squadSize = 1): boolean {
+  return teamCanCarry(Array(squadSize).fill(v), l);
 }
 
-/** Combined capacity of everyone riding. An empty team can carry nothing. */
-export function teamCanCarry(team: Pick<Volunteer, 'vehicle'>[], l: Pick<Listing, 'weightKg' | 'containers'>): boolean {
-  const kg = team.reduce((sum, v) => sum + VEHICLE_CAPACITY[v.vehicle].maxKg, 0);
-  const trays = team.reduce((sum, v) => sum + VEHICLE_CAPACITY[v.vehicle].maxContainers, 0);
-  return team.length > 0 && l.weightKg <= kg && l.containers <= trays;
+/** Trays cannot be split, so each rider takes whole trays within their own limit. An empty team carries nothing. */
+export function teamCanCarry(team: Pick<Volunteer, 'vehicle'>[], l: Load): boolean {
+  const kgPerTray = l.weightKg / l.containers;
+  const trays = team.reduce((sum, v) => {
+    const cap = VEHICLE_CAPACITY[v.vehicle];
+    return sum + Math.min(cap.maxContainers, Math.floor(cap.maxKg / kgPerTray + 1e-9));
+  }, 0);
+  return trays >= l.containers;
 }
 
 export function scoreVolunteer(v: Volunteer, listing: Listing, donor: Donor): VolunteerMatch {

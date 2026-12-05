@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { checkFoodSafety } from '../../src/core/safety/foodSafety';
-import { fitsVehicle, rankVolunteers } from '../../src/core/matching/scoreVolunteer';
+import { fitsVehicle, rankVolunteers, teamCanCarry } from '../../src/core/matching/scoreVolunteer';
 import { scoreRecipient } from '../../src/core/matching/scoreRecipient';
 import { BADGES, hasBadge } from '../../src/core/gamification/badges';
 import { missionXp } from '../../src/core/gamification/points';
@@ -13,7 +13,7 @@ import { applyAction, type Action, type ActionBody, type World } from '../../src
 const now = new Date('2026-12-05T22:30:00+05:30');
 const hoursAgo = (h: number) => new Date(now.getTime() - h * 3600_000).toISOString();
 
-const donor: Donor = { id: 'd', name: 'Test Hotel', managerName: 'X', area: 'A', location: { lat: 6.84, lng: 79.865 } };
+const donor: Donor = { id: 'd', name: 'Test Hotel', managerName: 'X', area: 'A', address: 'X', location: { lat: 6.84, lng: 79.865 } };
 
 const listing = (over: Partial<Listing> = {}): Listing => ({
   id: 'L1', donorId: 'd', portions: 40, containers: 3, weightKg: 12, tags: ['halal'],
@@ -59,7 +59,7 @@ test('ranking excludes unavailable and far volunteers, prefers nearer', () => {
 
 test('recipient with unmet dietary requirement is ineligible', () => {
   const r: Recipient = {
-    id: 'r', name: 'R', contactName: 'K', area: 'A', location: { lat: 6.85, lng: 79.87 }, residents: 40,
+    id: 'r', name: 'R', contactName: 'K', area: 'A', address: 'X', location: { lat: 6.85, lng: 79.87 }, residents: 40,
     requiredTags: ['vegetarian'], excludedTags: [], acceptFrom: 17, acceptUntil: 24, language: 'en', smsOnly: false,
   };
   assert.equal(scoreRecipient(r, listing(), donor, 22).eligible, false);
@@ -77,7 +77,7 @@ test('no XP without both verification scans; squad doubles', () => {
 // --- Workflow rules ---
 
 const home = (id: string, over: Partial<Recipient> = {}): Recipient => ({
-  id, name: id, contactName: id, area: 'A', location: { lat: 6.85, lng: 79.87 }, residents: 40,
+  id, name: id, contactName: id, area: 'A', address: 'X', location: { lat: 6.85, lng: 79.87 }, residents: 40,
   requiredTags: [], excludedTags: [], acceptFrom: 17, acceptUntil: 24, language: 'en', smsOnly: false, ...over,
 });
 const world = (l: Partial<Listing> = {}): World => ({
@@ -90,7 +90,7 @@ const run = (w: World, ...steps: ActionBody[]) =>
   steps.reduce((acc, s) => applyAction(acc, { ...s, at: now.toISOString() } as Action), w);
 
 test('overweight load cannot be accepted alone, but a squad can share it', () => {
-  const w = world({ weightKg: 25 });
+  const w = world({ weightKg: 25, containers: 4 });
   const accept: ActionBody = { type: 'volunteerAccept', id: 'L1', volunteerId: 'a' };
   assert.equal(run(w, accept), w);
   assert.equal(run(w, { type: 'inviteSquad', id: 'L1', memberId: 'b' }, accept).listings[0].status, 'matched');
@@ -153,4 +153,28 @@ test('volunteer can stop expired food on the way, but not safe food', () => {
   const stop: ActionBody = { type: 'stopLate', id: 'L1' };
   assert.equal(run(start, stop).listings[0].status, 'collected');
   assert.equal(run(start, { type: 'skipTime', id: 'L1', hours: 4 }, stop).listings[0].status, 'expired');
+});
+
+test('trays cannot be split: nobody in a squad goes over their own limit', () => {
+  const pair = [vol({}), vol({})]; // motorbikes, 15 kg each
+  assert.equal(teamCanCarry(pair, { weightKg: 25, containers: 3 }), false); // one rider would carry 16.7 kg
+  assert.equal(teamCanCarry(pair, { weightKg: 24, containers: 4 }), true); // 12 kg each
+  assert.equal(teamCanCarry([], { weightKg: 1, containers: 1 }), false);
+});
+
+test('volunteer can give up without losing anything', () => {
+  const give: ActionBody = { type: 'giveUp', id: 'L1' };
+  const before = run(world({ status: 'matched', volunteerId: 'a', squadMemberIds: ['b'] }), give);
+  assert.equal(before.listings[0].status, 'matching');
+  assert.equal(before.listings[0].volunteerId, undefined);
+  const after = run(world({ status: 'collected', volunteerId: 'a' }), give);
+  assert.equal(after.listings[0].status, 'unmatched');
+  assert.equal(after.volunteers[0].reliability, 0.9);
+});
+
+test('arrival time is set once when a rider accepts, then stays put', () => {
+  const w = run(world({ status: 'matching' }), { type: 'volunteerAccept', id: 'L1', volunteerId: 'a' });
+  const promised = w.listings[0].arrivalAt;
+  assert.ok(promised);
+  assert.equal(run(w, { type: 'pickup', id: 'L1' }).listings[0].arrivalAt, promised);
 });
