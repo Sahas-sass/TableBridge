@@ -239,10 +239,26 @@ export function applyAction(world: World, action: Action): World {
       };
     }
 
-    case 'skipTime':
-      return patch(
-        { cookedAt: new Date(new Date(l.cookedAt).getTime() - action.hours * 3600_000).toISOString() },
+    case 'skipTime': {
+      // Moves the whole donation into the past, so its times still agree with each other.
+      const back = (t: string) => new Date(new Date(t).getTime() - action.hours * 3600_000).toISOString();
+      const next = patch(
+        {
+          cookedAt: back(l.cookedAt),
+          createdAt: back(l.createdAt),
+          ...(l.arrivalAt && { arrivalAt: back(l.arrivalAt) }),
+          ...(l.collectedAt && { collectedAt: back(l.collectedAt) }),
+          ...(l.checkedInAt && { checkedInAt: back(l.checkedInAt) }),
+        },
         `Demo: skipped ahead ${action.hours} h`,
       );
+      const past = l.timeline.length;
+      return {
+        ...next,
+        listings: next.listings.map((x) =>
+          x.id === l.id ? { ...x, timeline: x.timeline.map((e, i) => (i < past ? { ...e, at: back(e.at) } : e)) } : x,
+        ),
+      };
+    }
   }
 }

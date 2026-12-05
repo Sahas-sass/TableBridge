@@ -33,7 +33,7 @@ export default function Passport() {
             { label: 'Verified', value: `${me.verifiedHours} h` },
           ]}
         />
-        <Body muted>*Assumes {IMPACT_FACTORS.co2ePerKgFood} kg CO₂e per kg of food. Source to be cited.</Body>
+        <Body muted>*Assumes {IMPACT_FACTORS.co2ePerKgFood} kg CO₂e per kg of food, from global averages (FAO, 2013).</Body>
       </Card>
 
       <Card>

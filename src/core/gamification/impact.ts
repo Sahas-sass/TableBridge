@@ -1,8 +1,7 @@
-// Impact conversion factors. These are ASSUMPTIONS for the prototype.
-// Before the report, replace each with a cited source or keep the "assumption" label.
+// Impact conversion factor. A global average used as an estimate, not a measurement of this food.
 
 export const IMPACT_FACTORS = {
-  /** kg CO2e avoided per kg of food not landfilled. ASSUMPTION, needs citation. */
+  /** FAO (2013): 3.3 Gt CO2e / 1.3 Gt edible food wasted = about 2.5 kg CO2e per kg. */
   co2ePerKgFood: 2.5,
 } as const;
 

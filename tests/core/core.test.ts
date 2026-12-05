@@ -117,6 +117,8 @@ test('food is re-checked at pickup and at delivery', () => {
   assert.equal(run(matched, { type: 'pickup', id: 'L1', reading: { tempC: 40, sealed: true } }).listings[0].status, 'expired');
   const late = run(matched, { type: 'pickup', id: 'L1' }, { type: 'skipTime', id: 'L1', hours: 3.5 }, { type: 'dropoff', id: 'L1' });
   assert.equal(late.listings[0].status, 'expired');
+  const l = late.listings[0];
+  assert.ok(Date.parse(l.collectedAt!) - Date.parse(l.cookedAt) < 4 * 3600_000); // it was still safe when collected
   assert.equal(late.volunteers[0].xp, 0);
 });
 

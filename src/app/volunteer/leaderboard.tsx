@@ -8,7 +8,8 @@ import { colors, radius, space } from '@/theme';
 
 export default function Leaderboard() {
   const volunteers = useAppStore((s) => s.volunteers);
-  const ranked = [...volunteers].sort((a, b) => b.xp - a.xp);
+  // Not by points: squads earn double, which would push solo riders down.
+  const ranked = [...volunteers].sort((a, b) => b.record.missions - a.record.missions);
 
   return (
     <Screen>
@@ -19,9 +20,9 @@ export default function Leaderboard() {
           <Body style={s.rank}>{i + 1}</Body>
           <View style={{ flex: 1 }}>
             <Body style={{ fontWeight: '700' }}>{v.id === CURRENT_VOLUNTEER_ID ? `${v.name} (you)` : v.name}</Body>
-            <Body muted>{v.verifiedHours} verified {v.verifiedHours === 1 ? 'hour' : 'hours'}</Body>
+            <Body muted>{v.xp} points</Body>
           </View>
-          <Body style={{ fontWeight: '700' }}>{v.xp}</Body>
+          <Body style={{ fontWeight: '700' }}>{v.record.missions} {v.record.missions === 1 ? 'mission' : 'missions'}</Body>
         </View>
       ))}
     </Screen>
