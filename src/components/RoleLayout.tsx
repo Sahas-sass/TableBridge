@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TOUCH_MIN, colors, font, radius, space, stackOptions } from '@/theme';
 
 import { Icon, type IconName } from './icons';
+import { OfflineBanner } from './OfflineBanner';
 
 export interface NavItem {
   href: string;
@@ -32,6 +33,7 @@ export function RoleLayout({ items }: { items: NavItem[] }) {
           })}
         />
       </View>
+      <OfflineBanner />
       <View style={[s.bar, { marginBottom: space.md + bottom }]} accessibilityRole="tablist">
         {items.map((i) => {
           const active = i === current;

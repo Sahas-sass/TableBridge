@@ -19,6 +19,7 @@ export default function Splash() {
       </View>
       <View style={s.start}>
         <Text style={s.startText}>Tap to start</Text>
+        <Text style={s.startLocal}>ආරම්භ කරන්න   தொடங்கவும்</Text>
       </View>
     </Pressable>
   );
@@ -29,6 +30,7 @@ const s = StyleSheet.create({
   middle: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   name: { color: colors.onAccent, fontSize: 42, fontWeight: '700', letterSpacing: -1, marginTop: space.xl },
   line: { color: colors.onAccentMuted, fontSize: font.heading, marginTop: space.xs },
-  start: { minHeight: TOUCH_MIN + 8, borderRadius: radius.pill, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center', marginBottom: space.lg },
+  start: { minHeight: TOUCH_MIN + 24, paddingVertical: space.sm, borderRadius: radius.pill, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center', marginBottom: space.lg },
+  startLocal: { color: colors.text, fontSize: font.small, lineHeight: 24, fontWeight: '600' },
   startText: { color: colors.text, fontSize: font.body, fontWeight: '700' },
 });

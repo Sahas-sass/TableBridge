@@ -7,7 +7,6 @@ import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
 import { SafeAreaInsetsContext, SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { OfflineBanner } from '@/components/OfflineBanner';
 import { DemoStage, inDemoPhone, useDemoStage } from '@/demo/DemoStage';
 import { colors, fontFamily, stackOptions } from '@/theme';
 
@@ -38,7 +37,6 @@ export default function RootLayout() {
       <ThemeProvider value={theme}>
         <Stack screenOptions={{ ...stackOptions, headerShown: false }} />
       </ThemeProvider>
-      <OfflineBanner />
     </View>
   );
   return (

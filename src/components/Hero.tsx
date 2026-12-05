@@ -31,7 +31,7 @@ export function Hero({ icon, name, place, headline, children }: {
   icon: IconName;
   name: string;
   place: string;
-  headline: string;
+  headline?: string;
   children?: ReactNode;
 }) {
   const { top } = useSafeAreaInsets();
@@ -48,7 +48,7 @@ export function Hero({ icon, name, place, headline, children }: {
           <Text style={s.place}>{place}</Text>
         </View>
       </View>
-      <Text style={s.headline} accessibilityRole="header">{headline}</Text>
+      {headline ? <Text style={s.headline} accessibilityRole="header">{headline}</Text> : null}
       {children}
     </View>
   );

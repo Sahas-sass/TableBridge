@@ -3,22 +3,26 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/Text';
+import { LanguageToggle } from '@/components/LanguageToggle';
 import { Icon, LogoMark, type IconName } from '@/components/icons';
-import { Body, Button, Gap, Screen, SyntheticNote, Title } from '@/components/ui';
+import { Body, Button, Gap, Screen, Title } from '@/components/ui';
 import { CURRENT_RECIPIENT_ID } from '@/data/seed';
 import { inDemoPhone } from '@/demo/DemoStage';
 import { nextStep } from '@/demo/nextStep';
+import { useT } from '@/i18n';
 import { useAppStore, type Role } from '@/store/useAppStore';
 import { colors, font, radius, space } from '@/theme';
 
-const ROLES: { role: Role; href: '/donor' | '/recipient' | '/volunteer'; title: string; who: string; icon: IconName }[] = [
-  { role: 'donor', href: '/donor', title: 'Donor', who: 'Rohan, hotel banquet manager', icon: 'home' },
-  { role: 'recipient', href: '/recipient', title: 'Recipient', who: 'Kamala, elders’ home matron', icon: 'meal' },
-  { role: 'volunteer', href: '/volunteer', title: 'Volunteer', who: 'Kavindu, student rider', icon: 'mission' },
+const ROLES: { role: Role; href: '/donor' | '/recipient' | '/volunteer'; icon: IconName }[] = [
+  { role: 'donor', href: '/donor', icon: 'home' },
+  { role: 'recipient', href: '/recipient', icon: 'meal' },
+  { role: 'volunteer', href: '/volunteer', icon: 'mission' },
 ];
 
 export default function Login() {
   const turn = useAppStore((s) => nextStep(s.listings[0]).role);
+  const t = useT();
+  const language = useAppStore((s) => s.language);
   const { top } = useSafeAreaInsets();
   const setRecipient = useAppStore((s) => s.setRecipient);
 
@@ -27,7 +31,9 @@ export default function Login() {
       <Gap h={top + 48} />
       <LogoMark color={colors.accent} width={56} />
       <Gap h={20} />
-      <Title sub="Choose your role to log in.">Welcome to TableBridge</Title>
+      <Title sub={t('login.sub')}>{t('login.title')}</Title>
+      <LanguageToggle />
+      <Gap h={8} />
 
       {ROLES.map((r) => (
         <Pressable
@@ -38,14 +44,18 @@ export default function Login() {
             router.replace(r.href);
           }}
           accessibilityRole="button"
-          accessibilityLabel={`Log in as ${r.title}: ${r.who}`}
+          accessibilityLabel={`${t(`role.${r.role}`)}: ${t(`role.${r.role}.who`)}`}
         >
           <View style={s.icon}>
             <Icon name={r.icon} color={colors.accent} size={28} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={s.title}>{r.title}</Text>
-            <Body muted>{r.who}</Body>
+            <Text style={s.title}>{t(`role.${r.role}`)}</Text>
+            <Body muted>
+              {t(`role.${r.role}.who`)}
+              {/* Only the recipient's screens are translated so far. */}
+              {language !== 'en' && r.role !== 'recipient' ? ' (English)' : ''}
+            </Body>
           </View>
           {/* With a single phone, show which role continues the story. */}
           {!inDemoPhone && turn === r.role ? <Text style={s.turn}>Next</Text> : null}
@@ -56,8 +66,8 @@ export default function Login() {
       {inDemoPhone ? null : (
         <Button title="Exception scenarios (testing)" variant="ghost" onPress={() => router.push('/exceptions')} />
       )}
-      <Body muted style={{ textAlign: 'center' }}>No password needed in this demo.</Body>
-      <SyntheticNote />
+      <Body muted style={{ textAlign: 'center' }}>{t('login.noPassword')}</Body>
+      <Body muted style={{ textAlign: 'center' }}>{t('demo.note')}</Body>
     </Screen>
   );
 }

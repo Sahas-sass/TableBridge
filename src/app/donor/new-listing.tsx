@@ -12,6 +12,8 @@ import { useAppStore } from '@/store/useAppStore';
 import { colors } from '@/theme';
 
 const SUITS: DietaryTag[] = ['lowSpice', 'halal', 'vegetarian', 'diabeticFriendly'];
+/** Demo assumption, used until someone types the real weight. */
+const KG_PER_TRAY = 4;
 const COOKED = [
   { label: '1 h', hours: 1 },
   { label: '1½ h', hours: 1.5 },
@@ -24,7 +26,8 @@ export default function NewListing() {
   const create = useAppStore((s) => s.createListing);
   const [portions, setPortions] = useState(40);
   const [containers, setContainers] = useState(3);
-  const [weightKg, setWeight] = useState(12);
+  const [typed, setTyped] = useState<{ kg?: number }>();
+  const weightKg = typed ? typed.kg : containers * KG_PER_TRAY;
   const [tags, setTags] = useState<DietaryTag[]>([]);
   const [nuts, setNuts] = useState<boolean>();
   const [dairy, setDairy] = useState<boolean>();
@@ -33,6 +36,7 @@ export default function NewListing() {
   const [sealed, setSealed] = useState<boolean>();
 
   const answered =
+    !!weightKg &&
     nuts !== undefined && dairy !== undefined && hoursAgo !== undefined && temp !== undefined && sealed !== undefined;
   const input: ListingInput | undefined = answered
     ? {
@@ -58,7 +62,7 @@ export default function NewListing() {
         <Label>How much food?</Label>
         <Counter label="Portions" value={portions} onChange={setPortions} step={5} />
         <Counter label="Trays" value={containers} onChange={setContainers} min={1} />
-        <Counter label="Weight" value={weightKg} onChange={setWeight} unit="kg" min={1} />
+        <NumberField label={typed ? 'Weight' : 'Weight (estimate)'} unit="kg" value={weightKg} onChange={(kg) => setTyped({ kg })} />
       </Card>
 
       <Card>

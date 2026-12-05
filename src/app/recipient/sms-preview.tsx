@@ -2,34 +2,31 @@ import { Stack } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/Text';
-import { Body, Label, Screen, Title } from '@/components/ui';
-import { CURRENT_RECIPIENT_ID } from '@/data/seed';
+import { Body, Screen, Title } from '@/components/ui';
+import { clock } from '@/format';
+import { useT } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { colors, radius, space } from '@/theme';
 
 export default function SmsPreview() {
-  const offer = useAppStore((s) => s.listings.find((l) => l.recipientId === CURRENT_RECIPIENT_ID));
-  const n = offer?.portions ?? 40;
-  const id = offer?.id ?? 'L1234';
+  const t = useT();
+  const offer = useAppStore((s) => s.listings.find((l) => l.recipientId === s.recipientId && l.arrivalAt));
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'SMS fallback' }} />
-      <Title sub="For entry-level phones or no data. Short, plain words, reply with one digit.">What Kamala receives</Title>
-      <Label>Sinhala (draft, to be reviewed)</Label>
+      <Stack.Screen options={{ title: t('sms.title') }} />
+      <Title sub={t('sms.sub')}>{t('sms.title')}</Title>
       <View style={s.sms}>
-        <Text style={s.txt}>TableBridge: නැවුම් ආහාර වේල් {n} ක්, අද රාත්‍රී 11 පමණ. පිළිගැනීමට 1, නැත්නම් 2 යවන්න. #{id}</Text>
+        <Text style={s.txt}>
+          {t('sms.body', { n: offer?.portions ?? 40, time: offer?.arrivalAt ? clock(offer.arrivalAt) : '22:30', id: offer?.id ?? 'L1234' })}
+        </Text>
       </View>
-      <Label>English</Label>
-      <View style={s.sms}>
-        <Text style={s.txt}>TableBridge: {n} fresh meals, arriving ~11 PM tonight. Reply 1 to accept, 2 to decline. #{id}</Text>
-      </View>
-      <Body muted>Prototype only: no SMS is actually sent. A real rollout needs an SMS gateway (see report, build path).</Body>
+      <Body muted>{t('sms.note')}</Body>
     </Screen>
   );
 }
 
 const s = StyleSheet.create({
   sms: { backgroundColor: colors.accentSoft, borderRadius: radius.lg, padding: space.lg, marginBottom: space.lg },
-  txt: { color: colors.text, fontSize: 17, lineHeight: 26 },
+  txt: { color: colors.text, fontSize: 18, lineHeight: 30 },
 });

@@ -3,12 +3,12 @@ import { Stack, router } from 'expo-router';
 import { DonationCard } from '@/components/DonationCard';
 import { Hero } from '@/components/Hero';
 import { Body, Card, Label, Screen } from '@/components/ui';
-import { scoreVolunteer, teamCanCarry, type Listing } from '@/core';
+import { checkFoodSafety, scoreVolunteer, teamCanCarry, type Listing } from '@/core';
 import { CURRENT_VOLUNTEER_ID, DONORS } from '@/data/seed';
 import { useRoleView } from '@/store/useAppStore';
 
 export default function VolunteerFeed() {
-  const { listings, volunteers } = useRoleView('volunteer');
+  const { listings, volunteers, recipients } = useRoleView('volunteer');
   const me = volunteers.find((v) => v.id === CURRENT_VOLUNTEER_ID)!;
   const squad = volunteers.filter((v) => v.id === me.id || (v.available && !!me.squadId && v.squadId === me.squadId));
   const open = listings.filter((l) => l.status === 'matching');
@@ -37,11 +37,13 @@ export default function VolunteerFeed() {
       {active.map((l) => {
         const rider = volunteers.find((v) => v.id === l.volunteerId)!;
         const mine = rider.id === me.id;
+        const late = l.status === 'collected' && checkFoodSafety(l).minutesRemaining <= 0;
+        const next = l.status === 'matched' ? DONORS.find((d) => d.id === l.donorId) : recipients.find((r) => r.id === l.recipientId);
         return (
           <DonationCard
             key={l.id}
-            title={l.status === 'matched' ? 'Go to the hotel for pickup' : 'Deliver the meals'}
-            detail={mine ? DONORS.find((d) => d.id === l.donorId)!.name : `Demo: ${rider.name} took this mission`}
+            title={late ? 'Stop: food expired' : l.status === 'matched' ? 'Go to the hotel for pickup' : 'Deliver the meals'}
+            detail={mine ? `${next?.name}, ${next?.area}` : `Demo: ${rider.name} took this mission`}
             stats={[{ label: 'Portions', value: l.portions }, ...load(l)]}
             status={l.status}
             action={mine ? 'Continue mission' : `Follow ${rider.name}`}
@@ -53,11 +55,13 @@ export default function VolunteerFeed() {
       {open.map((l) => {
         const donor = DONORS.find((d) => d.id === l.donorId)!;
         const m = scoreVolunteer(me, l, donor);
+        const home = recipients.find((r) => r.id === l.recipientId);
+        const fit = m.fitsVehicle ? `Fits your ${me.vehicle}` : teamCanCarry(squad, l) ? 'Needs a squad partner' : 'Needs a bigger vehicle';
         return (
           <DonationCard
             key={l.id}
             title={donor.name}
-            detail={m.fitsVehicle ? `Fits your ${me.vehicle}` : teamCanCarry(squad, l) ? 'Needs a squad partner' : 'Needs a bigger vehicle'}
+            detail={`${donor.area} to ${home?.area}. ${fit}`}
             tag={`AI match ${m.score}% (simulated)`}
             stats={[{ label: 'Distance', value: `${m.distanceKm.toFixed(1)} km` }, ...load(l)]}
             action="View mission"

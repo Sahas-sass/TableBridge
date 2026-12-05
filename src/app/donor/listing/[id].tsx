@@ -1,14 +1,14 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 
+import { HandoverReceipt } from '@/components/HandoverReceipt';
 import { MatchReasons } from '@/components/MatchCard';
 import { QRHandover } from '@/components/QRHandover';
 import { STATUS_TITLE, StatusSteps, Timeline } from '@/components/StatusTimeline';
 import { Body, Button, Card, Gap, Label, Screen, Title } from '@/components/ui';
-import { ESCALATED_RADIUS_KM, MAX_VOLUNTEER_RADIUS_KM, checkFoodSafety, escalationCandidates, rankVolunteers } from '@/core';
+import { ESCALATED_RADIUS_KM, MAX_VOLUNTEER_RADIUS_KM, checkFoodSafety, distanceKm, escalationCandidates, etaMinutes, rankVolunteers } from '@/core';
 import { DONORS } from '@/data/seed';
+import { clock } from '@/format';
 import { useAppStore, useRoleView } from '@/store/useAppStore';
-
-const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 export default function DonorListing() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -22,7 +22,20 @@ export default function DonorListing() {
   const volunteer = volunteers.find((v) => v.id === listing.volunteerId);
   const top = rankVolunteers(volunteers, listing, donor).slice(0, 3);
   const backup = escalationCandidates(volunteers, listing, donor)[0];
-  const safeUntil = new Date(checkFoodSafety(listing).safeUntil).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const safeUntil = clock(checkFoodSafety(listing).safeUntil);
+
+  // One line on what is happening, one on what the hotel has to do.
+  const rider = volunteer && `${volunteer.name} (${volunteer.vehicle})`;
+  const now = {
+    awaitingRecipient: { what: `Asking ${recipient?.name} if it suits them.`, todo: `Keep the trays sealed and at temperature. Safe until ${safeUntil}.` },
+    matching: { what: `${recipient?.name} said yes.`, todo: `We are finding a volunteer. Keep the trays sealed. Safe until ${safeUntil}.` },
+    matched: {
+      what: `${rider} is about ${volunteer ? etaMinutes(distanceKm(volunteer.location, donor.location)) : 0} min away.`,
+      todo: `Have ${listing.containers} trays at the service entrance and show this code.`,
+    },
+    collected: { what: `${rider} has your trays.`, todo: 'Nothing more for you to do.' },
+    delivered: { what: `${recipient?.name} received ${listing.portions} meals.`, todo: 'Thank you. Nothing more for you to do.' },
+  }[listing.status as string];
 
   // Listed without a connection: nobody has been asked yet, so do not show any matching.
   if (isPending(listing.id) && listing.status !== 'blocked') {
@@ -42,7 +55,7 @@ export default function DonorListing() {
     <Screen>
       <Stack.Screen options={{ title: `Listing ${listing.id}` }} />
       <Title sub={`${listing.portions} portions in ${listing.containers} trays, ${listing.weightKg} kg`}>
-        {STATUS_TITLE[listing.status]}
+        {listing.status === 'unmatched' && listing.collectedAt ? 'Not delivered' : STATUS_TITLE[listing.status]}
       </Title>
       {listing.status !== 'blocked' ? <StatusSteps status={listing.status} /> : null}
 
@@ -53,27 +66,32 @@ export default function DonorListing() {
         </Card>
       ) : null}
 
-      {listing.collectedAt ? (
-        <Card tone="accent">
-          <Label>Safe handover receipt</Label>
-          <Body>
-            {listing.holdingTempC}°C and sealed when {volunteer?.name.replace(/\.$/, '')} collected it at {clock(listing.collectedAt)}.
-          </Body>
-          <Body muted>Responsibility moved to the volunteer at the scan.</Body>
-          {listing.status === 'expired' ? (
-            <>
-              <Gap h={8} />
-              <Body>A problem came up after it left your kitchen, so it was not served. Nothing for you to do.</Body>
-            </>
-          ) : null}
+      {now ? (
+        <Card>
+          <Body style={{ fontWeight: '700' }}>{now.what}</Body>
+          <Body>{now.todo}</Body>
         </Card>
+      ) : null}
+
+      {listing.status === 'matched' ? (
+        <Card tone="accent">
+          <QRHandover listing={listing} stage="pickup" />
+        </Card>
+      ) : null}
+
+      {listing.collectedAt ? (
+        <HandoverReceipt listing={listing} donor={donor} volunteer={volunteer} recipient={recipient} />
       ) : null}
 
       {listing.status === 'expired' ? (
         <Card tone="danger">
-          <Label>Stopped for safety</Label>
+          <Label>{listing.collectedAt ? 'Stopped after it left your kitchen' : 'Stopped for safety'}</Label>
           {listing.safetyIssues.map((i) => <Body key={i}>✕ {i}</Body>)}
-          {listing.collectedAt ? null : <Body muted>This food must not be served. Follow your kitchen’s disposal procedure.</Body>}
+          <Body muted>
+            {listing.collectedAt
+              ? 'It was not served. Nothing for you to do.'
+              : 'This food must not be served. Follow your kitchen’s disposal procedure.'}
+          </Body>
         </Card>
       ) : null}
 
@@ -104,19 +122,13 @@ export default function DonorListing() {
         <Card>
           <Label>Closed for tonight</Label>
           <Body>
-            {recipient
-              ? 'We could not find a volunteer in time. The recipient has been told that nothing is coming.'
-              : 'No recipient could accept this food tonight.'}
+            {listing.collectedAt
+              ? 'The volunteer could not continue safely, so the food was not delivered. Your handover was safe.'
+              : recipient
+                ? 'We could not find a volunteer in time. The recipient has been told that nothing is coming.'
+                : 'No recipient could accept this food tonight.'}
           </Body>
-          <Body muted>Please follow your kitchen’s normal procedure for the trays.</Body>
-        </Card>
-      ) : null}
-
-      {recipient && listing.status !== 'unmatched' && listing.status !== 'expired' ? (
-        <Card>
-          <Label>Recipient</Label>
-          <Body>{recipient.name} ({recipient.area})</Body>
-          <Body muted>{listing.status === 'awaitingRecipient' ? 'Waiting for pre-confirmation…' : 'Confirmed meal count & dietary fit'}</Body>
+          {listing.collectedAt ? null : <Body muted>Please follow your kitchen’s normal procedure for the trays.</Body>}
         </Card>
       ) : null}
 
@@ -137,13 +149,6 @@ export default function DonorListing() {
           variant="ghost"
           onPress={() => simulate({ type: 'escalate', id: listing.id })}
         />
-      ) : null}
-
-      {listing.status === 'matched' && volunteer ? (
-        <Card tone="accent">
-          <Label>Volunteer on the way: {volunteer.name}</Label>
-          <QRHandover listing={listing} stage="pickup" />
-        </Card>
       ) : null}
 
       {listing.status === 'matching' && top[0] ? (

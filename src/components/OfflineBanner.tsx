@@ -1,6 +1,8 @@
+import { usePathname } from 'expo-router';
 import { Pressable, StyleSheet } from 'react-native';
 
 import { Text } from '@/components/Text';
+import { translate } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { colors, font, radius, space } from '@/theme';
 
@@ -11,14 +13,15 @@ export function OfflineBanner() {
   const setOffline = useAppStore((s) => s.setOffline);
   const clearSyncNote = useAppStore((s) => s.clearSyncNote);
 
+  // Only the recipient's screens are translated.
+  const language = useAppStore((s) => s.language);
+  const lang = usePathname().startsWith('/recipient') ? language : 'en';
+
   if (offline) {
     return (
       <Pressable style={s.bar} onPress={() => setOffline(false)} accessibilityRole="button" accessibilityLiveRegion="polite">
         <Text style={s.txt}>
-          {waiting
-            ? `No connection: ${waiting} saved on this phone, not sent yet.`
-            : 'No connection: anything you do is saved on this phone.'}{' '}
-          Tap to reconnect (demo).
+          {waiting ? translate(lang, 'offline.waiting', { n: waiting }) : translate(lang, 'offline.none')} {translate(lang, 'offline.reconnect')}
         </Text>
       </Pressable>
     );
@@ -27,8 +30,9 @@ export function OfflineBanner() {
     return (
       <Pressable style={[s.bar, { backgroundColor: colors.accent }]} onPress={clearSyncNote} accessibilityRole="button" accessibilityLiveRegion="polite">
         <Text style={s.txt}>
-          Back online: {lastSync.sent} saved {lastSync.sent === 1 ? 'action' : 'actions'} sent.
-          {lastSync.rejected ? ` ${lastSync.rejected} could not be used because things had changed.` : ''} Tap to close.
+          {translate(lang, 'offline.back', { n: lastSync.sent })}{' '}
+          {lastSync.rejected ? `${translate(lang, 'offline.rejected', { n: lastSync.rejected })} ` : ''}
+          {translate(lang, 'offline.close')}
         </Text>
       </Pressable>
     );
@@ -37,6 +41,6 @@ export function OfflineBanner() {
 }
 
 const s = StyleSheet.create({
-  bar: { position: 'absolute', left: space.lg, right: space.lg, bottom: 96, backgroundColor: colors.warning, paddingVertical: space.md, paddingHorizontal: space.lg, borderRadius: radius.md },
+  bar: { marginHorizontal: space.lg, marginTop: space.xs, backgroundColor: colors.warning, paddingVertical: space.md, paddingHorizontal: space.lg, borderRadius: radius.md },
   txt: { color: colors.onAccent, fontSize: font.small, fontWeight: '600', textAlign: 'center' },
 });

@@ -5,13 +5,16 @@ import { TOUCH_MIN, colors, font, fontFamily, radius, space } from '@/theme';
 
 import { Text } from './Text';
 
-/** With a `hero`, the first child (a Card) overlaps the green header. */
-export function Screen({ children, hero }: { children: ReactNode; hero?: ReactNode }) {
+/** With a `hero`, the first child (a Card) overlaps the green header. A `footer` stays on screen while the rest scrolls. */
+export function Screen({ children, hero, footer }: { children: ReactNode; hero?: ReactNode; footer?: ReactNode }) {
   return (
-    <ScrollView style={s.screen} showsVerticalScrollIndicator={false}>
-      {hero}
-      <View style={[s.pad, hero ? s.overlap : null]}>{children}</View>
-    </ScrollView>
+    <View style={s.screen}>
+      <ScrollView style={s.screen} showsVerticalScrollIndicator={false}>
+        {hero}
+        <View style={[s.pad, hero ? s.overlap : null]}>{children}</View>
+      </ScrollView>
+      {footer ? <View style={s.footer}>{footer}</View> : null}
+    </View>
   );
 }
 
@@ -190,6 +193,7 @@ export function NumberField({ label, unit, value, onChange }: {
           onChange(digits ? Number(digits) : undefined);
         }}
         inputMode="numeric"
+        selectTextOnFocus // typing replaces an estimate instead of adding digits to it
         placeholder="--"
         placeholderTextColor={colors.textMuted}
         accessibilityLabel={`${label} in ${unit}`}
@@ -207,13 +211,10 @@ export function Gap({ h = space.md }: { h?: number }) {
   return <View style={{ height: h }} />;
 }
 
-export function SyntheticNote() {
-  return <Text style={s.note}>Demo with fictional data. Matching is simulated with fixed rules.</Text>;
-}
-
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   pad: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.xxl },
+  footer: { paddingHorizontal: space.lg, paddingTop: space.sm, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.bg },
   overlap: { marginTop: -40, paddingTop: 0 },
   title: { color: colors.text, fontSize: font.title, lineHeight: 34, fontWeight: '700', letterSpacing: -0.3 },
   body: { color: colors.text, fontSize: font.body, lineHeight: 24 },
@@ -233,5 +234,4 @@ const s = StyleSheet.create({
   input: { backgroundColor: colors.surface, width: 88, height: TOUCH_MIN, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.accent, textAlign: 'center', color: colors.text, fontFamily, fontSize: font.heading, fontWeight: '700' },
   counterSym: { color: colors.accent, fontSize: 24, fontWeight: '600' },
   counterVal: { color: colors.text, fontSize: font.heading, fontWeight: '700', minWidth: 72, textAlign: 'center' },
-  note: { color: colors.textMuted, fontSize: font.tiny, textAlign: 'center', marginTop: space.lg },
 });

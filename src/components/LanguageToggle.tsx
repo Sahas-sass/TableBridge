@@ -4,7 +4,7 @@ import { Text } from '@/components/Text';
 import type { Language } from '@/core';
 import { LANGUAGE_LABELS } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
-import { colors, radius, space } from '@/theme';
+import { TOUCH_MIN, colors, radius, space } from '@/theme';
 
 export function LanguageToggle() {
   const lang = useAppStore((s) => s.language);
@@ -16,7 +16,7 @@ export function LanguageToggle() {
           key={l}
           onPress={() => setLang(l)}
           accessibilityRole="radio"
-          accessibilityState={{ selected: lang === l }}
+          accessibilityState={{ checked: lang === l }}
           style={[s.opt, lang === l && { backgroundColor: colors.accent }]}
         >
           <Text style={[s.txt, lang === l && { color: colors.onAccent }]}>{LANGUAGE_LABELS[l]}</Text>
@@ -28,6 +28,6 @@ export function LanguageToggle() {
 
 const s = StyleSheet.create({
   row: { flexDirection: 'row', alignSelf: 'flex-start', backgroundColor: colors.surfaceRaised, borderRadius: radius.pill, padding: 3, marginBottom: space.sm },
-  opt: { minHeight: 40, minWidth: 72, paddingHorizontal: space.md, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  opt: { minHeight: TOUCH_MIN, minWidth: 72, paddingHorizontal: space.md, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   txt: { color: colors.text, fontSize: 16, fontWeight: '700' },
 });
