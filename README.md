@@ -7,7 +7,7 @@ TableBridge connects hotel/banquet surplus (donors) with nearby volunteers and p
 
 ## Open the prototype
 
-**Live link:** _TBD: add the Vercel URL after the first deploy_
+**Live link:** https://tablebridge-neon.vercel.app/
 
 - Opens in any browser. **No password, no install.**
 - **On a laptop you see three phones side by side.** Tap each splash screen, then log in to one as Donor, one as
