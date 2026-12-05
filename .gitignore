@@ -42,3 +42,6 @@ yarn-error.*
 
 # Competition source PDFs (contain team members' personal contact details)
 /*.pdf
+
+# competition report, README and video files
+/docs/submission/
